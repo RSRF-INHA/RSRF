@@ -1,0 +1,168 @@
+{
+  "columns": {
+    "timestamp": "timestamp",
+    "station_id": "station_id",
+    "pm25": "pm25",
+    "pm25_observed": "pm25_observed"
+  },
+  "weather_columns": [
+    "pm10",
+    "so2",
+    "co",
+    "o3",
+    "no2",
+    "temperature",
+    "humidity",
+    "wind_u",
+    "wind_v",
+    "pressure",
+    "precipitation",
+    "temperature_std",
+    "humidity_std",
+    "wind_u_std",
+    "wind_v_std"
+  ],
+  "lags": [
+    1,
+    2,
+    3,
+    6,
+    12,
+    24
+  ],
+  "rolling_windows": [
+    3,
+    6,
+    12,
+    24
+  ],
+  "horizon": 6,
+  "surge_horizon": 3,
+  "surge_definition": "max",
+  "surge_threshold": "train_p90",
+  "split": {
+    "train": 0.6,
+    "validation": 0.15,
+    "calibration": 0.1
+  },
+  "rf": {
+    "n_estimators": 30,
+    "max_depth": 10,
+    "min_samples_leaf": 20,
+    "max_features": 0.5
+  },
+  "ensemble_members": 3,
+  "bootstrap_block_hours": 168,
+  "scenario_count": 256,
+  "residual_pool_size": 4000,
+  "seed": 2026,
+  "n_jobs": 4,
+  "input_profile": "prepared",
+  "input_mode": "merged",
+  "stations": [
+    "신흥",
+    "길상",
+    "청라",
+    "송도",
+    "영종",
+    "검단",
+    "구월동",
+    "영흥"
+  ],
+  "split_dates": [
+    "2021-01-01 01:00",
+    "2024-01-01 00:00",
+    "2024-07-01 00:00",
+    "2025-01-01 00:00",
+    "2026-01-01 00:00"
+  ],
+  "air_columns": {
+    "timestamp": "측정일시",
+    "station_id": "측정소코드",
+    "station_name": "측정소명"
+  },
+  "required_weather": [
+    "temperature"
+  ],
+  "aws_columns": {
+    "temperature": [
+      "TA",
+      "기온(°C)",
+      "기온(℃)",
+      "기온"
+    ],
+    "humidity": [
+      "HM",
+      "습도(%)",
+      "상대습도(%)",
+      "습도"
+    ],
+    "wind_speed": [
+      "WS",
+      "풍속(m/s)",
+      "풍속"
+    ],
+    "wind_direction": [
+      "WD",
+      "풍향(deg)",
+      "풍향(°)"
+    ],
+    "pressure": [
+      "PA",
+      "현지기압(hPa)",
+      "현지기압"
+    ],
+    "precipitation": [
+      "RN_HR1",
+      "강수량(mm)",
+      "강수량"
+    ],
+    "wind_u": [
+      "wind_u"
+    ],
+    "wind_v": [
+      "wind_v"
+    ],
+    "temperature_std": [
+      "temperature_std"
+    ],
+    "humidity_std": [
+      "humidity_std"
+    ],
+    "wind_u_std": [
+      "wind_u_std"
+    ],
+    "wind_v_std": [
+      "wind_v_std"
+    ]
+  },
+  "aws_qc_columns": {},
+  "weather_sentinels": [
+    -99,
+    -99.9,
+    -999,
+    -999.9,
+    -9999
+  ],
+  "surge_candidates": [
+    "train_p85",
+    "train_p90",
+    "train_p95"
+  ],
+  "surge_definition_candidates": [
+    "max",
+    "endpoint"
+  ],
+  "aws_wind_direction_unit": "degrees",
+  "prepared_station_ids": [
+    "823611",
+    "823613",
+    "823631",
+    "823652",
+    "823705",
+    "823706",
+    "823802",
+    "831493"
+  ],
+  "prepared_spatial_mode": "regional"
+}

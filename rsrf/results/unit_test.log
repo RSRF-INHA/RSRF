@@ -1,0 +1,9 @@
+test_event_mass_and_fallback (test_factorial.FactorialTests.test_event_mass_and_fallback) ... ok
+test_weighted_crps_against_pairwise (test_factorial.FactorialTests.test_weighted_crps_against_pairwise) ... ok
+test_calendar_groups (test_seasonal.SeasonalTests.test_calendar_groups) ... ok
+test_summary_matches_original (test_seasonal.SeasonalTests.test_summary_matches_original) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.021s
+
+OK
