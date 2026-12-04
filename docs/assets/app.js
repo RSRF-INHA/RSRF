@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const {anchor, groups} = window.RSRF_RESULTS;
-  const project = window.RSRF_PROJECT;
+  const project = window.RSRF_PROJECT || {};
   const $ = id => document.getElementById(id);
   const models = ['B0','B3'];
   const names = ['Baseline','RSRF'];
