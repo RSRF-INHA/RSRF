@@ -18,8 +18,9 @@ In the fixed-RF component comparison, across 100,341 evaluation samples from eig
 | Interval Score | 31.5754 | 27.2803 |
 | Coverage (nominal 90%) | 93.55% | 89.69% |
 | Interval Width | 24.1551 | 19.6112 |
+| Regression AP | 0.21934 | 0.31367 |
 
-The reference comparison uses identical 58-dimensional inputs and a fixed 30-tree single-RF configuration. Training uses 2021–2023, calibration uses January–March 2024, and the evaluation spans April 2024–December 2025. The 2025 period was inspected in earlier work; the extended comparison is exploratory rather than an independent final test. See the [evaluation protocol](rsrf/README.md) for all settings and qualifications.
+The baseline combines direct RF regression with global residual sampling. The reference comparison uses identical 58-dimensional inputs and a fixed 30-tree single-RF configuration. Training uses 2021–2023, calibration uses January–March 2024, and the evaluation spans April 2024–December 2025. April to June 2024 overlaps the earlier model development period, and the 2025 data was inspected in earlier evaluations. This comparison is retrospective rather than an independent final test. See the [evaluation protocol](rsrf/README.md) for all settings and qualifications.
 
 ## Ablation study
 
@@ -67,5 +68,3 @@ python -m http.server 8000 --directory docs
 ```
 
 Visit `http://localhost:8000/`. No backend or model retraining is required for the project website. Update `docs/data/project.js` to maintain author and repository information. Changes pushed to `main` are published through the existing Pages deployment.
-
-For publishing a separate matched optimized-model evaluation, see [website result update instructions](tools/README.md). The existing component-comparison results remain unchanged.
