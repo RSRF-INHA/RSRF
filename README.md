@@ -63,16 +63,6 @@ Air quality observations: [AirKorea (Korea Environment Corporation)](https://www
 
 The [forecast examples](docs/downloads/forecast_examples.json) are two measured surge-positive origins from the reproduced seasonal comparison, selected at the median first-three-hour MAE difference within each improvement/worsening group. The original evaluation data hash, versions and reference agreement are recorded in that file.
 
-## License
-
-No software license has been declared for this repository.
-
 ## Project website
 
-The static research site is in `docs/` and is published from `main:/docs` through GitHub Pages. Open `docs/index.html` locally, or run:
-
-```powershell
-python -m http.server 8000 --directory docs
-```
-
-Visit `http://localhost:8000/`. No backend or model retraining is required for the project website. Changes pushed to `main` are published through GitHub Pages.
+https://rsrf-inha.github.io/RSRF/
