@@ -44,7 +44,18 @@
     svg(el,w,h,s,cfg.title);
   }
   function hero(){const g=groups.all;linePlot($('hero-chart'),[{name:'Baseline',values:g.models.B0.mae_mean_by_horizon,color:colors[0],dash:true},{name:'RSRF',values:g.models.B3.mae_mean_by_horizon,color:colors[3]}],['+1h','+2h','+3h','+4h','+5h','+6h'],{min:0,max:7,ticks:[0,2,4,6],unit:'MAE (μg/m³)',title:'Baseline and RSRF horizon-wise MAE',h:width($('hero-chart'))<500?200:238});}
-  function renderAnchor(){const g=Number($('gap').value),r=Number($('trend').value);$('gap-val').textContent=signed(g,0);$('trend-val').textContent=signed(r,0);const vals=[20,...anchor.coef.map(([a,b],h)=>Math.max(0,20+a*g+b*r+anchor.intercept[h]))];linePlot($('anchor-chart'),[{name:'Persistence',values:Array(7).fill(20),color:colors[0],dash:true},{name:'Regional anchor',values:vals,color:colors[3]}],['Now','+1h','+2h','+3h','+4h','+5h','+6h'],{min:0,max:40,ticks:[0,10,20,30,40],unit:'PM2.5 (μg/m³)',title:'Regional anchor with learned coefficients',h:210});}
+  function renderAnchor(){
+    const g=Number($('gap').value),r=Number($('trend').value),current=20;
+    $('gap-val').textContent=signed(g,0);
+    $('trend-val').textContent=signed(r,0);
+    const vals=[current,...anchor.coef.map(([a,b],h)=>Math.max(0,current+a*g+b*r+anchor.intercept[h]))];
+    if($('regional-mean')) $('regional-mean').textContent=(current+g).toFixed(0);
+    for(const h of [1,3,6]) if($('anchor-h'+h)) $('anchor-h'+h).textContent=vals[h].toFixed(2);
+    linePlot($('anchor-chart'),[
+      {name:'Persistence',values:Array(7).fill(current),color:colors[0],dash:true},
+      {name:'Regional anchor',values:vals,color:colors[3]}
+    ],['Now','+1h','+2h','+3h','+4h','+5h','+6h'],{min:10,max:35,ticks:[10,15,20,25,30,35],unit:'PM2.5 (μg/m³)',title:'Regional anchor forecast',h:235});
+  }
   function renderMass(){const p=Number($('prob').value);$('prob-val').textContent=p+'%';for(const [id,v] of [['positive-mass',p],['negative-mass',100-p]]){$(id).style.width=v+'%';$(id).textContent=v>=15?v+'%':'';$(id).setAttribute('aria-label',v+'%');}$('weighted-mass').setAttribute('aria-label',`Surge ${p}%, non-surge ${100-p}%`);}
   function renderCompare(){
     const k=$('metric').value,id=$('period').value,g=groups[id],info=metricInfo[k],change=improvement(g,k),b=best(g,k), unit=k==='coverage90'?' pp':'%';
@@ -96,8 +107,10 @@
   configure();
   if ($('hero-chart')) hero();
   if ($('anchor-chart')) {
-    $('gap').addEventListener('input', renderAnchor);
-    $('trend').addEventListener('input', renderAnchor);
+    for(const id of ['gap','trend']) {
+      $(id).addEventListener('input',renderAnchor);
+      $(id).addEventListener('change',renderAnchor);
+    }
     $('reset').addEventListener('click', () => {$('gap').value='15'; $('trend').value='6'; renderAnchor();});
     renderAnchor();
   }
