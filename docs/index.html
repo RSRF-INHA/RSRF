@@ -1,22 +1,27 @@
 <!DOCTYPE html>
 
-<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#ffffff" name="theme-color"/><meta content="Regional and Surge-guided Residual Forecasting for PM2.5 · RSRF research project." name="description"/><title>Overview · RSRF</title><link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/><link href="assets/style.css?v=20261204-static5" rel="stylesheet"/><script defer="" src="data/project.js?v=20261204-static5"></script><script defer="" src="data/results.js?v=20261204-static5"></script><script defer="" src="assets/app.js?v=20261204-static5"></script></head>
-<body class="page-home"><a class="skip" href="#main">본문으로 이동</a><header><nav aria-label="Main navigation" class="nav"><a class="wordmark" href="index.html">RSRF</a><div class="navlinks"><a aria-current="page" href="index.html">Home</a><a href="method.html">Method</a><a href="results.html">Results</a><a href="https://github.com/RSRF-INHA/RSRF" target="_blank" rel="noopener noreferrer">Code</a></div></nav><div class="nav-rule"></div></header>
+<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#ffffff" name="theme-color"/><meta content="Regional and Surge-guided Residual Forecasting for PM2.5 · RSRF research project." name="description"/><title>Overview · RSRF</title><link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/><link href="assets/style.css?v=20261204-background8" rel="stylesheet"/><script defer="" src="data/project.js?v=20261204-background8"></script><script defer="" src="assets/app.js?v=20261204-background8"></script></head>
+<body class="page-home"><a class="skip" href="#main">본문으로 이동</a><header><nav aria-label="Main navigation" class="nav"><a class="wordmark" href="index.html">RSRF</a><div class="navlinks"><a aria-current="page" href="index.html">Home</a><a href="background.html">Background</a><a href="method.html">Method</a><a href="results.html">Results</a><a href="https://github.com/RSRF-INHA/RSRF" target="_blank" rel="noopener noreferrer">Code</a></div></nav><div class="nav-rule"></div></header>
 <main id="main"><article class="article research-home">
 <h1>RSRF: Regional and Surge-guided Residual Forecasting</h1>
 <p class="deck">Short-term PM2.5 forecasting</p>
 <p class="byline" id="affiliation">Machine Learning Project · 2026</p>
 <p class="byline" hidden="" id="authors"></p>
 <p class="linkline"><a href="https://github.com/RSRF-INHA/RSRF" data-github-path="" id="github-hero">GitHub</a></p>
-<p class="lead">미세먼지의 단기 농도 예측에서는 평상시의 변화뿐 아니라 급격한 상승도 고려해야 합니다. RSRF는 다른 측정소의 농도와 변화 추세를 이용해 향후 1–6시간의 PM2.5 농도를 예측하고, 급증 발생 확률을 반영해 예측분포를 보정하는 방법입니다.</p>
-<p>인천 8개 측정소의 100,341개 평가 표본에서 기준 모델 대비 <strong>MAE 2.89%, 급증 구간 MAE 5.88%, Interval Score 13.60%</strong>의 감소를 확인했습니다.</p>
-<figure class="lead-figure">
-<div class="legend"><span><i class="swatch base dashed"></i>Baseline</span><span><i class="swatch ours"></i>RSRF</span></div>
-<img class="plot horizon-plot" src="assets/figures/horizon-mae.svg" alt="1시간부터 6시간까지 Baseline과 RSRF의 MAE 비교" loading="eager"/>
-<figcaption><b>Figure 1.</b> 예측 시간별 MAE (2024년 4월~2025년 12월). 동일한 RF 설정에서 비교했습니다.</figcaption>
-</figure>
+<h2>Abstract</h2>
+<p>단기 PM2.5 예측에서는 평균 농도의 정확도뿐 아니라 급격한 상승과 불확실성도 중요합니다. RSRF(Regional and Surge-guided Residual Forecasting)는 지역 농도 차이와 변화 추세로 기본 변화량을 추정하고, 나머지 변화를 Random Forest로 학습하는 방법입니다. 급증 분류 확률을 농도 예측분포에 반영하여 향후 1~6시간의 농도와 예측구간을 함께 추정합니다.</p>
+<h2 id="motivation">Motivation</h2>
+<p>초기에는 인천 8개 측정소의 대기오염·기상 자료로 급증 분류와 6시간 농도 회귀 모델을 개발했습니다. 지역 정보를 입력에 추가했음에도, 직접 농도를 예측하는 RF는 큰 상승을 과소예측하고 큰 하락을 과대예측하는 경향을 보였습니다. 또한 다른 측정소의 평균 농도가 대상 측정소보다 높을수록 급증 발생률이 높았습니다.</p>
+<figure class="static-figure"><div class="plot-grid two"><div class="plot-panel"><h4>Bias during rapid changes</h4><img class="plot" src="assets/figures/motivation-signed-error.svg?v=20261204-background8" alt="3시간 후 급상승 표본 평균 오차 −12.75, 급하락 표본 +11.11 μg/m³"/></div><div class="plot-panel"><h4>Surge rate by regional gap</h4><img class="plot" src="assets/figures/motivation-regional-gap.svg?v=20261204-background8" alt="지역 농도 차이 구간별 급증 발생률 8.71%, 9.20%, 10.59%, 21.10%, 36.08%"/></div></div><figcaption><b>Figure 1.</b> 2024년 상반기 개발 데이터 분석. 왼쪽: 실제 3시간 농도 변화량이 ±9 μg/m³ 이상인 표본에서 직접 RF의 평균 예측 오차(예측−실측). 오른쪽: 다른 측정소 평균과 대상 농도의 차이별 3시간 내 급증 발생률.</figcaption></figure>
+<p>지역 정보와 관측된 급증 발생률의 관계를 예측 구조에 반영하고, 별도로 학습한 급증 분류 모델의 정보를 농도 예측분포에 활용하는 방향으로 RSRF를 설계했습니다. <a href="background.html">데이터와 초기 모델 개발</a>에서 기존 모델의 구성과 분석을 확인할 수 있습니다.</p>
 <h2>Overview</h2>
-<p><strong>Regional residual forecasting.</strong> 지역 농도와 대상 측정소의 농도 차이에서 기본 변화량을 추정하고, 이 값으로 설명되지 않는 잔차를 Random Forest로 학습합니다.</p>
-<p><strong>Surge-guided residual correction.</strong> 현재와 비슷한 대기 상태에서 얻은 과거 예측 잔차를 이용합니다. 이때 급증 분류 모델의 예측 확률에 따라 급증과 비급증 표본의 가중치를 조정합니다.</p>
-<p><a href="method.html">Method</a> · <a href="results.html">Experimental results</a></p>
-</article></main><footer class="article"><a class="wordmark" href="index.html">RSRF</a><span>Machine Learning Project · 2026</span><a href="#main">Back to top</a></footer><noscript><p class="article">JavaScript를 활성화하면 인터랙티브 그래프를 볼 수 있습니다.</p></noscript></body></html>
+<p><strong>Regional Residual Forecasting.</strong> 지역 농도 차이와 변화 추세를 이용해 기본 변화량을 추정하고, 설명되지 않는 나머지 변화를 RF로 학습합니다.</p>
+<p><strong>Surge-guided Residual Correction.</strong> 현재와 유사한 대기 상태의 과거 잔차로 예측분포를 만들고, 급증 분류 확률에 따라 각 표본의 가중치를 조정합니다.</p>
+<p><a href="method.html">Method →</a></p>
+<!-- REPRESENTATIVE_RESULTS_START -->
+<h2>Representative results</h2>
+<p>고정된 30-tree RF 설정과 동일한 58차원 입력으로 인천 8개 측정소의 100,341개 표본을 평가한 결과, 직접 농도 예측과 전체 잔차 표본 추출을 사용하는 기준 모델 대비 <strong>MAE 2.89%, 급증 구간 MAE 5.88%, Interval Score 13.60%</strong> 감소를 확인했습니다.</p>
+<figure class="lead-figure"><div class="plot-grid two horizon-grid"><div class="plot-panel"><h4>MAE by horizon</h4><img class="plot " src="assets/figures/horizon-mae-detail.svg?v=20261204-background8" alt="예측 시간별 Baseline과 RSRF의 MAE (세로축 2.5~6.5 μg/m³)" loading="eager"/></div><div class="plot-panel"><h4>Relative MAE reduction</h4><img class="plot " src="assets/figures/horizon-mae-reduction.svg?v=20261204-background8" alt="예측 시간별 Baseline 대비 MAE 감소율" loading="eager"/></div></div><figcaption><b>Figure 2.</b> 예측 시간별 MAE와 직접 RF 기준 모델 대비 감소율 (2024년 4월~2025년 12월). 왼쪽 세로축: 2.5~6.5 μg/m³.</figcaption></figure>
+<!-- REPRESENTATIVE_RESULTS_END -->
+<p><a href="results.html">Experimental results →</a></p>
+</article></main><footer class="article"><a class="wordmark" href="index.html">RSRF</a><span>Machine Learning Project · 2026</span><a href="#main">Back to top</a></footer></body></html>

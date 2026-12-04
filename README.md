@@ -2,13 +2,13 @@
 
 Machine Learning Project · 2026
 
-[Project page](https://rsrf-inha.github.io/RSRF/) · [Method](https://rsrf-inha.github.io/RSRF/method.html) · [Results](https://rsrf-inha.github.io/RSRF/results.html)
+[Project page](https://rsrf-inha.github.io/RSRF/) · [Background](https://rsrf-inha.github.io/RSRF/background.html) · [Method](https://rsrf-inha.github.io/RSRF/method.html) · [Results](https://rsrf-inha.github.io/RSRF/results.html)
 
 RSRF is a short-term PM2.5 forecasting method that combines regional residual forecasting with state-conditioned residual selection and surge-probability correction. It models regional concentration differences and trends explicitly, learns the remaining variation with a random forest, and uses a surge classifier to correct the forecast distribution.
 
-Across 100,341 evaluation samples from eight stations in Incheon (April 2024 to December 2025), RSRF reduces overall MAE by 2.89%, surge-period MAE by 5.88%, and interval score by 13.60% relative to the matched random-forest baseline.
+In the fixed-RF component comparison, across 100,341 evaluation samples from eight stations in Incheon (April 2024 to December 2025), RSRF reduces overall MAE by 2.89%, surge-period MAE by 5.88%, and interval score by 13.60% relative to the matched random-forest baseline.
 
-## Results
+## Controlled component comparison
 
 | Metric | Baseline | RSRF |
 | --- | ---: | ---: |
@@ -20,6 +20,21 @@ Across 100,341 evaluation samples from eight stations in Incheon (April 2024 to 
 | Interval Width | 24.1551 | 19.6112 |
 
 The reference comparison uses identical 58-dimensional inputs and a fixed 30-tree single-RF configuration. Training uses 2021–2023, calibration uses January–March 2024, and the evaluation spans April 2024–December 2025. The 2025 period was inspected in earlier work; the extended comparison is exploratory rather than an independent final test. See the [evaluation protocol](rsrf/README.md) for all settings and qualifications.
+
+## Ablation study
+
+| Model | Regional residual | Surge-guided | MAE | Surge MAE | CRPS |
+| --- | :---: | :---: | ---: | ---: | ---: |
+| Baseline | – | – | 4.7804 | 7.6753 | 3.4973 |
+| Regional only | ✓ | – | 4.6787 | 7.6186 | 3.4589 |
+| Surge-guided only | – | ✓ | 4.7158 | 7.1970 | 3.3762 |
+| RSRF | ✓ | ✓ | 4.6422 | 7.2241 | 3.3412 |
+
+RSRF has the lowest overall MAE in seven of the eight seasonal groups and improves on the baseline in all eight. The regional-only variant has the lowest MAE in summer 2025, while the surge-guided-only variant has slightly lower pooled surge MAE and slightly higher regression AP than RSRF. In the experiment code and downloadable data, the four variants correspond to B0, B1, B2 and B3, respectively. See the [Results page](https://rsrf-inha.github.io/RSRF/results.html) for the full four-model comparison.
+
+## Background
+
+The [Background page](https://rsrf-inha.github.io/RSRF/background.html) describes the original data preparation, feature comparison, RF optimization and error analysis that motivated RSRF. The original optimized direct-RF pipeline and the fixed-RF component comparison have different evaluation protocols.
 
 ## Implementation
 
@@ -52,3 +67,5 @@ python -m http.server 8000 --directory docs
 ```
 
 Visit `http://localhost:8000/`. No backend or model retraining is required for the project website. Update `docs/data/project.js` to maintain author and repository information. Changes pushed to `main` are published through the existing Pages deployment.
+
+For publishing a separate matched optimized-model evaluation, see [website result update instructions](tools/README.md). The existing component-comparison results remain unchanged.

@@ -1,0 +1,41 @@
+{
+  "source": "AirSwap_Error_Analysis_v2/results/diag.log and prototype.log",
+  "period": "2024-01 to 2024-06, development validation",
+  "surge_definition": "max observed rise in next 3 hours >= 9 ug/m3",
+  "regional_gap": {
+    "definition": "other station observed mean minus local observed concentration",
+    "bin_edges": [
+      "-inf",
+      -10,
+      -3,
+      3,
+      10,
+      "inf"
+    ],
+    "counts": [
+      1378,
+      6633,
+      16176,
+      7545,
+      1275
+    ],
+    "surge_rate_percent": [
+      8.709999999999999,
+      9.2,
+      10.59,
+      21.099999999999998,
+      36.08
+    ]
+  },
+  "direct_rf_signed_error": {
+    "definition": "forecast at +3h minus observation at +3h",
+    "rise_at_least_9": {
+      "n": 3196,
+      "mean": -12.751429047612726
+    },
+    "fall_at_least_9": {
+      "n": 3526,
+      "mean": 11.106755906868678
+    }
+  }
+}

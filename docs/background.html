@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+
+<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#ffffff" name="theme-color"/><meta content="Regional and Surge-guided Residual Forecasting for PM2.5 · RSRF research project." name="description"/><title>Background · RSRF</title><link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/><link href="assets/style.css?v=20261204-background8" rel="stylesheet"/></head>
+<body class="page-background"><a class="skip" href="#main">본문으로 이동</a><header><nav aria-label="Main navigation" class="nav"><a class="wordmark" href="index.html">RSRF</a><div class="navlinks"><a href="index.html">Home</a><a aria-current="page" href="background.html">Background</a><a href="method.html">Method</a><a href="results.html">Results</a><a href="https://github.com/RSRF-INHA/RSRF" target="_blank" rel="noopener noreferrer">Code</a></div></nav><div class="nav-rule"></div></header>
+<main id="main"><article class="article section background-body">
+<h1 class="page-title">Background</h1>
+<p>급증 위험도와 미래 농도를 동시에 예측하기 위해 대기오염 및 기상 데이터를 구성하고, 초기 Random Forest 모델의 입력과 학습 조건을 비교했습니다. 이 과정에서 확인한 예측 오차를 바탕으로 RSRF를 설계했습니다.</p>
+<h2>Dataset &amp; preprocessing</h2>
+<p><a href="https://www.airkorea.or.kr/">AirKorea</a> 대기오염 관측과 <a href="https://data.kma.go.kr/">기상청</a> 기상 관측(AWS/ASOS)을 시간 단위로 결합한 팀 전처리 자료를 사용했습니다.</p>
+<div class="table-wrap"><table><tbody><tr><th scope="row">Region</th><td>인천 8개 측정소 (신흥, 영종, 구월동, 검단, 청라, 송도, 길상, 영흥)</td></tr><tr><th scope="row">Period</th><td>2021–2025 (KST, 1시간 간격)</td></tr><tr><th scope="row">Observations</th><td>350,584행 (PM2.5 실측 324,408행)</td></tr><tr><th scope="row">Targets</th><td>3시간 내 최대 상승량 ≥ 9 μg/m³, 향후 1~6시간 실측 농도</td></tr></tbody></table></div>
+<p>PM2.5의 짧은 결측은 과거 2시간 이내 관측값, 긴 결측은 학습 기간의 측정소·월별 중앙값으로 보완했습니다. 예측 입력의 결측·보간 여부를 별도로 기록하고, 분류 및 회귀 정답은 보간값이 아닌 실제 관측값(PM25_obs)으로 생성했습니다. 모델 입력의 나머지 결측은 Train에서 학습한 Median Imputer로 처리했습니다.</p>
+<p class="small">급증 기준은 Train에서 관측한 향후 3시간 최대 상승량의 P90입니다. 기상자료의 세부 보간 규칙과 실시간 수집 지연은 이 평가에서 검증하지 않았습니다.</p>
+<h2>Feature engineering</h2>
+<p>과거 농도와 변화량, 이동평균, 기타 오염물질, 기상 변수, 시간 및 측정소 정보를 포함하는 기존 39개 Feature에 지역 정보 6개와 결측 Indicator 13개를 더해 58차원 입력을 구성했습니다. 지역 정보는 대상 측정소를 제외한 관측소의 평균·최대 농도, 유효 관측 수, 평균 1시간·3시간 변화량, 평균 농도와 대상 농도의 차이입니다.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Input features</th><th scope="col">Dim.</th><th scope="col">AP ↑</th><th scope="col">MAE ↓</th></tr></thead><tbody><tr><th scope="row">PM2.5 history</th><td>32</td><td>0.2054</td><td>5.6154</td></tr><tr><th scope="row">+ Other pollutants</th><td>37</td><td>0.2267</td><td>5.5591</td></tr><tr><th scope="row">+ Weather</th><td>47</td><td>0.2397</td><td>5.4673</td></tr><tr><th scope="row">+ Regional features</th><td>58</td><td><strong>0.3382</strong></td><td><strong>5.2302</strong></td></tr></tbody></table></div>
+<p class="small">2024년 상반기 Validation에서 동일한 30-tree RF 설정으로 비교한 분류 AP 및 단일 RF 회귀 MAE(μg/m³).</p>
+<p>지역 정보 추가 시 분류 AP가 0.2397에서 0.3382로 높아지고 MAE가 5.4673에서 5.2302로 감소하여, 이후 실험에서는 58차원 입력을 유지했습니다.</p>
+<h2>Initial forecasting model</h2>
+<p>최근 농도 변화량을 이용하는 규칙 기반 방식과 Logistic Regression, Random Forest를 급증 분류에 비교했습니다. 농도 예측에는 현재 농도를 유지하는 Persistence와 6개 미래 시점을 동시에 출력하는 Multi-output Random Forest를 사용했습니다. RF 분류 모델의 확률은 별도의 보정 데이터로 Sigmoid Calibration했습니다.</p>
+<h2>Model optimization</h2>
+<h3>GP-based Bayesian optimization</h3>
+<p>Gaussian Process(GP)를 탐색 목적함수의 Surrogate로 사용하여 RF Hyperparameter를 선택했습니다. 분류는 Validation AP 최대화, 회귀는 Validation MAE 최소화를 목표로 각각 20회 탐색했습니다. Random Search와 GP-BO의 처음 5개 후보는 동일합니다. GP는 Hyperparameter 탐색에 사용했으며 기상 공간 보간이나 농도 회귀 모델 자체로 사용하지 않았습니다.</p>
+<div class="split split-four" aria-label="초기 모델 시간 분할"><div>Train<small>2021–2023</small></div><div>Validation<small>2024.01–06</small></div><div>Calibration<small>2024.07–12</small></div><div>Evaluation<small>2025</small></div></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Search</th><th scope="col">AP ↑</th><th scope="col">MAE ↓</th></tr></thead><tbody><tr><th scope="row">Initial RF</th><td>0.338234</td><td>5.230218</td></tr><tr><th scope="row">Random Search</th><td>0.351457</td><td>5.173058</td></tr><tr><th scope="row">GP-BO</th><td><strong>0.353116</strong></td><td><strong>5.154936</strong></td></tr></tbody></table></div>
+<p class="small">두 탐색 방법은 각각 20회 평가했습니다. 위 값은 Validation 결과입니다. 선정된 분류·회귀 모델은 각각 200 trees, max_depth 20을 사용합니다.</p>
+<h3>Block bootstrap ensemble</h3>
+<p>선정한 회귀 RF 설정으로 7일(168시간) 단위 Block Bootstrap을 적용한 3개 RF를 학습했습니다. Ensemble 평균과 모델 간 산포, 보정 기간의 6시간 잔차 벡터를 이용하여 경험적 예측분포와 90% 예측구간을 구성했습니다.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Model</th><th scope="col">MAE ↓</th><th scope="col">RMSE ↓</th></tr></thead><tbody><tr><th scope="row">Persistence</th><td>5.6562</td><td>8.8053</td></tr><tr><th scope="row">Optimized RF</th><td><strong>4.9748</strong></td><td><strong>7.5598</strong></td></tr><tr><th scope="row">RF Ensemble</th><td>4.9946</td><td>7.6067</td></tr></tbody></table></div>
+<p class="small">초기 모델의 2025년 회귀 평가 (54,672개 유효 표본). 위 Validation 표와는 평가 기간이 다릅니다.</p>
+<p>최적화된 RF는 Persistence보다 낮은 오차를 기록했지만 Ensemble의 평균 MAE는 단일 RF보다 낮아지지 않았습니다. 명목 90% 예측구간의 실제 포함률도 81.28%에 그쳤습니다.</p>
+<h2>Problem analysis</h2>
+<p>농도 직접 예측의 오차를 분석하기 위해 동일한 58차원 입력과 30-tree RF로 2024년 상반기 데이터를 평가했습니다. 실제 +3시간 농도가 9 μg/m³ 이상 상승한 표본에서 평균 오차는 −12.75 μg/m³, 9 μg/m³ 이상 하락한 표본에서는 +11.11 μg/m³였습니다. 지역 농도 차이와 급증 발생률의 관계는 <a href="index.html#motivation">Motivation</a>에 제시했습니다. <a href="downloads/motivation_summary.json">분석 집계(JSON)</a>.</p>
+<p>또한 초기 최적화 모델의 2025년 동일 회귀 평가 표본에서 직접 급증 분류의 AP는 0.3462, 회귀분포 기반 급증 확률의 AP는 0.2592였습니다. 분류 결과를 농도 예측분포에 전달하고 지역 관계를 직접 모델링하는 RSRF를 구성한 이유입니다.</p>
+<p>RSRF의 구성 요소는 동일한 RF 학습 설정에서 직접 농도 예측과 전체 잔차 표본 추출을 사용하는 <a href="method.html#baseline">Baseline</a>을 기준으로 비교합니다.</p>
+<p><a href="method.html">Method →</a></p>
+</article></main><footer class="article"><a class="wordmark" href="index.html">RSRF</a><span>Machine Learning Project · 2026</span><a href="#main">Back to top</a></footer></body></html>
