@@ -41,3 +41,23 @@ All four variants share the same 58-dimensional inputs and RF settings: 30 trees
 ## Data sources
 
 Air quality: [AirKorea (Korea Environment Corporation)](https://www.airkorea.or.kr/). Meteorology: [Korea Meteorological Administration](https://data.kma.go.kr/). The prepared dataset is not distributed; obtain the source data under the respective providers' terms.
+
+## AirSwap historical replay
+
+[AirSwap](https://rsrf-inha.github.io/RSRF/airswap/) uses the B3 predictive distribution to compare activity schedules over six hours. The frontend is static; the supplied forecast snapshots were generated from the original prepared dataset with the fixed RF configuration. No real-time forecast is implied.
+
+`serve_b3.py` trains and exports the B3 inference bundle independently of the evaluation script. Its replay function requires measured current observations, checks the training feature schema and uses only data rows at or before the forecast origin. The upstream prepared features are inherited from the research dataset. Run from `rsrf/`:
+
+```powershell
+python serve_b3.py --data path/to/incheon_prepared.zip --bundle ../artifacts/rsrf_b3.joblib --train --verify --export ../docs/airswap/forecasts.js
+```
+
+To reuse the saved bundle, omit `--train`. `--as-of` accepts an hourly KST timestamp (repeat to export several origins). The exporter requires the reference input ZIP hash; `--verify` compares the pooled B3 metrics with `results/seasonal_metrics.json`. Keep the prepared data and model bundle private. Load only trusted model files with the reference dependency versions. The published snapshots contain generated forecasts and weighted paths, not source observations or model weights.
+
+The planner in `docs/airswap/optimizer.js` minimizes the expected outdoor concentration-time index (or a sum of marginal upper-quantile scores) with fixed durations, immovable activities, permitted start-time shifts and non-overlap constraints. It uses twelve half-hour slots within the six-hour forecast horizon and supports up to eight activities. It computes schedule differences from the same weighted forecast paths; these are model-based estimates, not measured exposure or health outcomes.
+
+Run the planner tests from the repository root with Node.js:
+
+```powershell
+node tests/test_airswap_planner.js
+```
