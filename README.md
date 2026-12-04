@@ -39,7 +39,9 @@ python -m unittest -v test_factorial.py test_seasonal.py
 python run_seasonal.py --data "C:\path\to\incheon_prepared.zip" --out seasonal_results --jobs 4
 ```
 
-The prepared dataset and fitted models are not bundled. Verify the input SHA-256 and software versions against [`seasonal_metrics.json`](rsrf/results/seasonal_metrics.json). Data sources: [AirKorea](https://www.airkorea.or.kr/) and [KMA](https://data.kma.go.kr/). Confirm the relevant permissions before redistributing data or code; no license is assumed.
+This repository is a research/reference implementation and evaluation code, not a packaged Python library or a pre-trained inference service. The prepared dataset and fitted models are not bundled. Verify the input SHA-256 and software versions against [`seasonal_metrics.json`](rsrf/results/seasonal_metrics.json). Data sources: [AirKorea](https://www.airkorea.or.kr/) and [KMA](https://data.kma.go.kr/). Confirm the relevant permissions before redistributing data or code; no license is assumed.
+
+The [forecast examples](docs/downloads/forecast_examples.json) are two measured surge-positive origins from the reproduced seasonal comparison, selected at the median first-three-hour MAE difference within each improvement/worsening group. The original evaluation data hash, versions and reference agreement are recorded in that file.
 
 ## Project website
 

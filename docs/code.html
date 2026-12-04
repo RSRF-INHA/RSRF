@@ -1,32 +1,30 @@
 <!DOCTYPE html>
 
-<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#ffffff" name="theme-color"/><meta content="Regional and Surge-guided Residual Forecasting for PM2.5 · AirSwap research project." name="description"/><title>Code · RSRF</title><link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/><link href="assets/style.css" rel="stylesheet"/><script defer="" src="data/project.js?v=20261204-fix3"></script><script defer="" src="data/results.js?v=20261204-fix3"></script><script defer="" src="assets/app.js?v=20261204-fix3"></script></head>
-<body class="page-code"><a class="skip" href="#main">본문으로 이동</a><header><nav aria-label="Main navigation" class="nav"><a class="wordmark" href="index.html">RSRF</a><div class="navlinks"><a href="index.html">Home</a><a href="method.html">Method</a><a href="results.html">Results</a><a aria-current="page" href="code.html">Code</a></div></nav><div class="nav-rule"></div></header>
+<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#ffffff" name="theme-color"/><meta content="Regional and Surge-guided Residual Forecasting for PM2.5 · AirSwap research project." name="description"/><title>Code · RSRF</title><link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/><link href="assets/style.css?v=20261204-static5" rel="stylesheet"/><script defer="" src="data/project.js?v=20261204-static5"></script><script defer="" src="data/results.js?v=20261204-static5"></script><script defer="" src="assets/app.js?v=20261204-static5"></script></head>
+<body class="page-code"><a class="skip" href="#main">본문으로 이동</a><header><nav aria-label="Main navigation" class="nav"><a class="wordmark" href="index.html">RSRF</a><div class="navlinks"><a href="index.html">Home</a><a href="method.html">Method</a><a href="results.html">Results</a><a href="https://github.com/RSRF-INHA/RSRF" target="_blank" rel="noopener noreferrer">Code</a></div></nav><div class="nav-rule"></div></header>
 <main id="main"><article class="article section" id="code">
 <h1 class="page-title">Code &amp; reproducibility</h1>
-<p>RSRF의 구현 코드와 실험 결과를 제공합니다. GitHub 저장소에서 알고리즘을 확인하고 동일한 데이터로 평가를 재현할 수 있습니다.</p>
-<p class="repo-line" hidden="" id="repo-live"><a data-github-path="" id="github-repository">GitHub repository ↗</a></p>
-<p class="scope-note" id="repo-pending">아직 저장소 주소가 설정되지 않았습니다. GitHub Pages의 프로젝트 주소에서 저장소 링크를 자동 연결하거나, <code>data/project.js</code>에 실제 저장소 주소를 지정할 수 있습니다.</p>
+<p><a href="https://github.com/RSRF-INHA/RSRF" data-github-path="" id="github-repository">github.com/RSRF-INHA/RSRF</a></p>
 <h2>Implementation</h2>
-<p>핵심 구현과 계절별·연도별 평가 코드는 <code>rsrf/</code> 디렉터리에 있습니다.</p>
+<p>RSRF 구현 및 평가 코드는 <a href="https://github.com/RSRF-INHA/RSRF/tree/main/rsrf"><code>rsrf/</code></a>에 있습니다.</p>
 <table class="files"><thead><tr><th scope="col">File</th><th scope="col">Purpose</th></tr></thead><tbody>
-<tr><th scope="row"><a data-github-kind="blob" data-github-path="rsrf/run_seasonal.py"><code>run_seasonal.py</code></a></th><td>RSRF 및 전체 계절별 평가 실행</td></tr>
-<tr><th scope="row"><a data-github-kind="blob" data-github-path="rsrf/run_factorial.py"><code>run_factorial.py</code></a></th><td>잔차 보정, 가중치, 평가 지표</td></tr>
-<tr><th scope="row"><a data-github-kind="blob" data-github-path="rsrf/airswap_ml.py"><code>airswap_ml.py</code></a></th><td>공통 RF 모델 및 학습 유틸리티</td></tr>
-<tr><th scope="row"><a data-github-kind="blob" data-github-path="rsrf/prepared_data.py"><code>prepared_data.py</code></a></th><td>전처리 데이터 입력 및 Target 구성</td></tr>
-<tr><th scope="row"><a data-github-kind="blob" data-github-path="rsrf/spatial_features.py"><code>spatial_features.py</code></a></th><td>측정소 간 공간 Feature</td></tr>
-<tr><th scope="row"><a data-github-kind="blob" data-github-path="rsrf/config.spatial.quick.json"><code>config.spatial.quick.json</code></a></th><td>실험 설정</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/run_seasonal.py" data-github-kind="blob" data-github-path="rsrf/run_seasonal.py"><code>run_seasonal.py</code></a></th><td>계절별·연도별 평가</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/run_factorial.py" data-github-kind="blob" data-github-path="rsrf/run_factorial.py"><code>run_factorial.py</code></a></th><td>잔차 보정과 가중치 계산</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/airswap_ml.py" data-github-kind="blob" data-github-path="rsrf/airswap_ml.py"><code>airswap_ml.py</code></a></th><td>RF 학습 및 추론</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/prepared_data.py" data-github-kind="blob" data-github-path="rsrf/prepared_data.py"><code>prepared_data.py</code></a></th><td>입력 데이터 및 정답 구성</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/spatial_features.py" data-github-kind="blob" data-github-path="rsrf/spatial_features.py"><code>spatial_features.py</code></a></th><td>공간 Feature 계산</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/config.spatial.quick.json" data-github-kind="blob" data-github-path="rsrf/config.spatial.quick.json"><code>config.spatial.quick.json</code></a></th><td>실험 설정</td></tr>
 </tbody></table>
-<p class="small">전체 소스에는 데이터 Adapter, 단위 테스트, 원본 결과와 재현에 필요한 보조 파일도 포함되어 있습니다.</p>
-<p><a download="" href="downloads/AirSwap_Seasonal_Comparison.zip">Download reproduction code and results (ZIP)</a></p>
+<p><a download="" href="downloads/AirSwap_Seasonal_Comparison.zip">Download code and results (ZIP)</a></p>
 <h2>Reproduce the experiment</h2>
-<p>Python 3.12 환경과 팀에서 제공한 전처리 데이터 ZIP이 필요합니다. 저장소를 복제한 후 다음을 실행합니다.</p>
-<pre><code>cd rsrf
+<p>Python 3.12와 실험에 사용한 전처리 데이터 ZIP이 필요합니다.</p>
+<pre><code>git clone https://github.com/RSRF-INHA/RSRF.git
+cd RSRF/rsrf
 python -m pip install -r requirements.txt
 python -m unittest -v test_factorial.py test_seasonal.py
 python run_seasonal.py --data path/to/incheon_prepared.zip --out seasonal_results --jobs 4</code></pre>
-<p class="small">원본 데이터와 학습된 모델은 포함하지 않습니다. 원본 데이터의 SHA-256과 참조 라이브러리 버전은 원본 결과 JSON에 기록되어 있습니다.</p>
-<h2>Experiment records</h2>
+<p class="small">데이터와 학습된 모델은 저장소에 포함되지 않습니다. 데이터 해시와 실행 환경은 결과 JSON에서 확인할 수 있습니다.</p>
+<h2>Results &amp; data</h2>
 <p class="file-links"><a href="downloads/comparison.csv">Comparison (CSV)</a> · <a href="downloads/seasonal_metrics.json">Full metrics (JSON)</a> · <a href="downloads/run.log">Run log</a></p>
-<p class="small">Data sources: <a href="https://www.airkorea.or.kr/">AirKorea</a>, <a href="https://data.kma.go.kr/">KMA</a>. Design reference: <a href="https://e-means.github.io/">e-means</a>.</p>
+<p class="small">Data sources: <a href="https://www.airkorea.or.kr/">AirKorea</a>, <a href="https://data.kma.go.kr/">KMA</a>.</p>
 </article></main><footer class="article"><a class="wordmark" href="index.html">RSRF</a><span>AirSwap · Machine Learning Project · 2026</span><a href="#main">Back to top</a></footer><noscript><p class="article">JavaScript를 활성화하면 인터랙티브 그래프를 볼 수 있습니다.</p></noscript></body></html>
