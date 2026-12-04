@@ -43,7 +43,7 @@
     }
     svg(el,w,h,s,cfg.title);
   }
-  function hero(){const g=groups.all;linePlot($('hero-chart'),[{name:'B0',values:g.models.B0.mae_mean_by_horizon,color:colors[0],dash:true},{name:'RSRF',values:g.models.B3.mae_mean_by_horizon,color:colors[3]}],['+1h','+2h','+3h','+4h','+5h','+6h'],{min:0,max:7,ticks:[0,2,4,6],unit:'MAE (μg/m³)',title:'B0 and RSRF horizon-wise MAE',h:width($('hero-chart'))<500?200:238});}
+  function hero(){const g=groups.all;linePlot($('hero-chart'),[{name:'Baseline',values:g.models.B0.mae_mean_by_horizon,color:colors[0],dash:true},{name:'RSRF',values:g.models.B3.mae_mean_by_horizon,color:colors[3]}],['+1h','+2h','+3h','+4h','+5h','+6h'],{min:0,max:7,ticks:[0,2,4,6],unit:'MAE (μg/m³)',title:'Baseline and RSRF horizon-wise MAE',h:width($('hero-chart'))<500?200:238});}
   function renderAnchor(){const g=Number($('gap').value),r=Number($('trend').value);$('gap-val').textContent=signed(g,0);$('trend-val').textContent=signed(r,0);const vals=[20,...anchor.coef.map(([a,b],h)=>Math.max(0,20+a*g+b*r+anchor.intercept[h]))];linePlot($('anchor-chart'),[{name:'Persistence',values:Array(7).fill(20),color:colors[0],dash:true},{name:'Regional anchor',values:vals,color:colors[3]}],['Now','+1h','+2h','+3h','+4h','+5h','+6h'],{min:0,max:40,ticks:[0,10,20,30,40],unit:'PM2.5 (μg/m³)',title:'Regional anchor with learned coefficients',h:210});}
   function renderMass(){const p=Number($('prob').value);$('prob-val').textContent=p+'%';for(const [id,v] of [['positive-mass',p],['negative-mass',100-p]]){$(id).style.width=v+'%';$(id).textContent=v>=15?v+'%':'';$(id).setAttribute('aria-label',v+'%');}$('weighted-mass').setAttribute('aria-label',`Surge ${p}%, non-surge ${100-p}%`);}
   function renderCompare(){
@@ -58,7 +58,7 @@
     for(let i=0;i<models.length;i++){
       const y=T+i*step;const bw=vv[i]/max*pw;
       s+=text(L-10,y+16,names[i],`text-anchor="end" font-size="${w<480?11:12}" fill="${models[i]==='B3'?'#244d8b':'#333333'}" font-weight="${models[i]==='B3'?700:450}"`);
-      s+=`<rect x="${L}" y="${y}" width="${bw}" height="24" rx="3" fill="${models[i]==='B3'?colors[3]:colors[0]}"><title>${models[i]}: ${fmt(g.models[models[i]][k],k)}</title></rect>`+text(L+bw+7,y+16,fmt(g.models[models[i]][k],k),`font-size="11" font-weight="${models[i]===b?740:450}" fill="${models[i]==='B3'?'#244d8b':'#333333'}"`);
+      s+=`<rect x="${L}" y="${y}" width="${bw}" height="24" rx="3" fill="${models[i]==='B3'?colors[3]:colors[0]}"><title>${names[i]}: ${fmt(g.models[models[i]][k],k)}</title></rect>`+text(L+bw+7,y+16,fmt(g.models[models[i]][k],k),`font-size="11" font-weight="${models[i]===b?740:450}" fill="${models[i]==='B3'?'#244d8b':'#333333'}"`);
     }
     svg(el,w,h,s,`${periods[id]} ${info.label} comparison`);
     const changes=seasons.map(s=>improvement(groups[s],k)),maxPos=Math.max(0,...changes),maxNeg=Math.max(0,...changes.map(x=>-x)),span=Math.max(maxPos+maxNeg,.001),zero=100*maxNeg/span;

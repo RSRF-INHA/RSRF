@@ -4,11 +4,11 @@
 <body class="page-code"><a class="skip" href="#main">본문으로 이동</a><header><nav aria-label="Main navigation" class="nav"><a class="wordmark" href="index.html">RSRF</a><div class="navlinks"><a href="index.html">Home</a><a href="method.html">Method</a><a href="results.html">Results</a><a aria-current="page" href="code.html">Code</a></div></nav><div class="nav-rule"></div></header>
 <main id="main"><article class="article section" id="code">
 <h1 class="page-title">Code &amp; reproducibility</h1>
-<p>이 페이지의 RSRF는 계절별·연도별 B0–B3 통제 실험의 B3입니다. 실제 재현 코드와 평가 결과를 함께 공개할 수 있도록 구성했습니다.</p>
+<p>RSRF의 구현 코드와 실험 결과를 제공합니다. GitHub 저장소에서 알고리즘을 확인하고 동일한 데이터로 평가를 재현할 수 있습니다.</p>
 <p class="repo-line" hidden="" id="repo-live"><a data-github-path="" id="github-repository">GitHub repository ↗</a></p>
 <p class="scope-note" id="repo-pending">아직 저장소 주소가 설정되지 않았습니다. GitHub Pages의 프로젝트 주소에서 저장소 링크를 자동 연결하거나, <code>data/project.js</code>에 실제 저장소 주소를 지정할 수 있습니다.</p>
 <h2>Implementation</h2>
-<p>핵심 구현은 <code>rsrf/</code> 디렉터리에 있습니다. 실험 코드의 내용은 기존 계절별 비교 실험 패키지와 동일합니다.</p>
+<p>핵심 구현과 계절별·연도별 평가 코드는 <code>rsrf/</code> 디렉터리에 있습니다.</p>
 <table class="files"><thead><tr><th scope="col">File</th><th scope="col">Purpose</th></tr></thead><tbody>
 <tr><th scope="row"><a data-github-kind="blob" data-github-path="rsrf/run_seasonal.py"><code>run_seasonal.py</code></a></th><td>RSRF 및 전체 계절별 평가 실행</td></tr>
 <tr><th scope="row"><a data-github-kind="blob" data-github-path="rsrf/run_factorial.py"><code>run_factorial.py</code></a></th><td>잔차 보정, 가중치, 평가 지표</td></tr>
@@ -18,7 +18,7 @@
 <tr><th scope="row"><a data-github-kind="blob" data-github-path="rsrf/config.spatial.quick.json"><code>config.spatial.quick.json</code></a></th><td>실험 설정</td></tr>
 </tbody></table>
 <p class="small">전체 소스에는 데이터 Adapter, 단위 테스트, 원본 결과와 재현에 필요한 보조 파일도 포함되어 있습니다.</p>
-<p><a download="" href="downloads/AirSwap_Seasonal_Comparison.zip">Download the original experiment package (ZIP)</a></p>
+<p><a download="" href="downloads/AirSwap_Seasonal_Comparison.zip">Download reproduction code and results (ZIP)</a></p>
 <h2>Reproduce the experiment</h2>
 <p>Python 3.12 환경과 팀에서 제공한 전처리 데이터 ZIP이 필요합니다. 저장소를 복제한 후 다음을 실행합니다.</p>
 <pre><code>cd rsrf

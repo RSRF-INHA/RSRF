@@ -1,55 +1,36 @@
-# RSRF: regional and surge-guided residual forecasting
+# RSRF: Regional and Surge-guided Residual Forecasting
 
 AirSwap · Inha University · Machine Learning Project · 2026
 
-RSRF is the B3 variant of the controlled seasonal comparison. It combines regional residual forecasting with state-conditioned residual selection and surge-probability correction. The reference experiment uses a 30-tree random forest; it is not the earlier 200-tree GP-BO deployment model.
+[Project page](https://rsrf-inha.github.io/RSRF/) · [Method](https://rsrf-inha.github.io/RSRF/method.html) · [Results](https://rsrf-inha.github.io/RSRF/results.html)
 
-## Repository layout
+RSRF is a short-term PM2.5 forecasting method that combines regional residual forecasting with state-conditioned residual selection and surge-probability correction. It models regional concentration differences and trends explicitly, learns the remaining variation with a random forest, and uses a surge classifier to correct the forecast distribution.
 
-- `docs/`: static project site (Home, Method, Results, Code), actual experiment charts and local reproduction downloads.
-- `rsrf/`: unchanged seasonal-comparison implementation, configuration, tests, reference metrics and execution logs. `requirements.txt` is added for installation.
-- `rsrf/results/seasonal_metrics.json`: full reference results and protocol.
+Across 100,341 evaluation samples from eight stations in Incheon (April 2024 to December 2025), RSRF reduces overall MAE by 2.89%, surge-period MAE by 5.88%, and interval score by 13.60% relative to the matched random-forest baseline.
 
-The original prepared dataset, fitted `models.joblib`, credentials and private team materials are deliberately excluded. Obtain permission before publicly sharing the code or any dataset. Choose a license with the team; no license is assumed here.
+## Results
 
-## Preview locally
+| Metric | Baseline | RSRF |
+| --- | ---: | ---: |
+| MAE | 4.7804 | 4.6422 |
+| Surge MAE | 7.6753 | 7.2241 |
+| CRPS | 3.4973 | 3.3412 |
+| Interval Score | 31.5754 | 27.2803 |
+| Coverage (nominal 90%) | 93.55% | 89.69% |
+| Interval Width | 24.1551 | 19.6112 |
 
-Open `docs/index.html` in a recent Chrome, Edge, Firefox or Safari browser. Keep the folder structure intact. No Node.js, external CDN, build process or backend is required. Equations use native MathML. Alternatively:
+The reference comparison uses identical 58-dimensional inputs and a fixed 30-tree single-RF configuration. Training uses 2021–2023, calibration uses January–March 2024, and the evaluation spans April 2024–December 2025. The 2025 period was inspected in earlier work; the extended comparison is exploratory rather than an independent final test. See the [evaluation protocol](rsrf/README.md) for all settings and qualifications.
 
-```powershell
-python -m http.server 8000 --directory docs
-```
+## Implementation
 
-Visit `http://localhost:8000/`.
+- [`rsrf/run_seasonal.py`](rsrf/run_seasonal.py): seasonal and cross-year evaluation.
+- [`rsrf/run_factorial.py`](rsrf/run_factorial.py): residual forecasting, probability correction, and metrics.
+- [`rsrf/`](rsrf/): model utilities, data adapters, configuration, and tests.
+- [`rsrf/results/comparison.csv`](rsrf/results/comparison.csv) and [`seasonal_metrics.json`](rsrf/results/seasonal_metrics.json): reference results.
 
-## Publish with GitHub Pages
+## Reproduce the experiment
 
-1. Create a **new empty public repository**, e.g. `RSRF`, at https://github.com/new. Do not initialize with a README or .gitignore. The owner name and repository name are examples, not an existing repository.
-2. Extract the complete release package and open PowerShell inside the folder containing this README. Before publication, confirm team approval, actual author names and affiliation, and code/data sharing rights. Check `.gitignore` and `git status` before committing.
-3. Optional: edit `docs/data/project.js`. Set `authors` to the confirmed author names. For local previews, custom domains, organization sites with nonstandard paths, or a different source repository, set `githubUrl` to the exact `https://github.com/OWNER/REPOSITORY` address, and `githubBranch` to the actual source branch. If left blank, standard `https://OWNER.github.io/REPOSITORY/` hosting automatically connects to its repository. The Code page links directly to the corresponding source files. No nonexistent repository links appear in local preview.
-4. Upload the *whole root contents*, including `docs/`, `rsrf/`, `.gitignore`, and README, to `main`. Do not upload just `docs/`, and do not add the historical `.github/workflows/pages.yml` from the previous site. This version uses branch deployment, not a custom workflow.
-
-```powershell
-git init
-git add .
-git status
-git commit -m "Publish RSRF research project"
-git branch -M main
-# Replace the example with your new repository's exact URL.
-git remote add origin https://github.com/OWNER/RSRF.git
-git push -u origin main
-```
-
-5. On GitHub, open the repository's **Settings → Pages → Build and deployment**. Choose **Deploy from a branch**, branch `main`, folder `/docs`, and **Save**. Check the deployment in Actions/Pages. The actual URL is provided by GitHub; the expected URL for a standard project repository is `https://OWNER.github.io/RSRF/`.
-6. On the published site, open Code and click the repository and file links. They should point to `github.com/OWNER/RSRF` and `github.com/OWNER/RSRF/blob/main/rsrf/...`.
-
-If the repository already contains commits, clone it and copy this package into a separate clean working tree or coordinate with the team instead of force-pushing. Remove the previous custom Pages workflow if it would conflict with branch deployment. No live GitHub repository has been created or changed by this package.
-
-Official Pages instructions: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
-
-## Reproduce the reference comparison
-
-Use Python 3.12 and the exact team-provided prepared dataset ZIP. See `rsrf/README.md` for protocol and limitations. From the repository root:
+Use Python 3.12 and the original team-prepared dataset ZIP. From the repository root:
 
 ```powershell
 cd rsrf
@@ -58,4 +39,14 @@ python -m unittest -v test_factorial.py test_seasonal.py
 python run_seasonal.py --data "C:\path\to\incheon_prepared.zip" --out seasonal_results --jobs 4
 ```
 
-The dataset is not bundled. Compare the input SHA-256 and software versions with `rsrf/results/seasonal_metrics.json`. Results remain exploratory because 2025 was inspected during earlier work. See `rsrf/README.md` for all conditions and limitations. No model retraining is needed to display the website.
+The prepared dataset and fitted models are not bundled. Verify the input SHA-256 and software versions against [`seasonal_metrics.json`](rsrf/results/seasonal_metrics.json). Data sources: [AirKorea](https://www.airkorea.or.kr/) and [KMA](https://data.kma.go.kr/). Confirm the relevant permissions before redistributing data or code; no license is assumed.
+
+## Project website
+
+The static research site is in `docs/` and is published from `main:/docs` through GitHub Pages. Open `docs/index.html` locally, or run:
+
+```powershell
+python -m http.server 8000 --directory docs
+```
+
+Visit `http://localhost:8000/`. No backend or model retraining is required for the project website. Update `docs/data/project.js` to maintain author and repository information. Changes pushed to `main` are published through the existing Pages deployment.
