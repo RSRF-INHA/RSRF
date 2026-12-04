@@ -18,10 +18,8 @@
 <p><strong>Regional Residual Forecasting.</strong> 지역 농도 차이와 변화 추세를 이용해 기본 변화량을 추정하고, 설명되지 않는 나머지 변화를 RF로 학습합니다.</p>
 <p><strong>Surge-guided Residual Correction.</strong> 현재와 유사한 대기 상태의 과거 잔차로 예측분포를 만들고, 급증 분류 확률에 따라 각 표본의 가중치를 조정합니다.</p>
 <p><a href="method.html">Method →</a></p>
-<!-- REPRESENTATIVE_RESULTS_START -->
 <h2>Representative results</h2>
 <p>고정된 30-tree RF 설정과 동일한 58차원 입력으로 인천 8개 측정소의 100,341개 표본을 평가한 결과, 직접 농도 예측과 전체 잔차 표본 추출을 사용하는 기준 모델 대비 <strong>MAE 2.89%, 급증 구간 MAE 5.88%, Interval Score 13.60%</strong> 감소를 확인했습니다.</p>
 <figure class="lead-figure"><div class="plot-grid two horizon-grid"><div class="plot-panel"><h4>MAE by horizon</h4><img class="plot " src="assets/figures/horizon-mae-detail.svg?v=scale2" alt="예측 시간별 Baseline과 RSRF의 MAE (세로축 2.9~6.25 μg/m³)" loading="eager"/></div><div class="plot-panel"><h4>Relative MAE reduction</h4><img class="plot " src="assets/figures/horizon-mae-reduction.svg?v=aligned3" alt="예측 시간별 Baseline 대비 MAE 감소율" loading="eager"/></div></div><figcaption><b>Figure 2.</b> 예측 시간별 MAE와 직접 RF 기준 모델 대비 감소율 (2024년 4월~2025년 12월). 왼쪽 세로축: 2.9~6.25 μg/m³.</figcaption></figure>
-<!-- REPRESENTATIVE_RESULTS_END -->
 <p><a href="results.html">Experimental results →</a></p>
 </article></main><footer class="article"><a class="wordmark" href="index.html">RSRF</a><span>Machine Learning Project · 2026</span><a href="#main">Back to top</a></footer></body></html>

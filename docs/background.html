@@ -6,7 +6,7 @@
 <h1 class="page-title">Background</h1>
 <p>급증 위험도와 미래 농도를 동시에 예측하기 위해 대기오염 및 기상 데이터를 구성하고, 초기 Random Forest 모델의 입력과 학습 조건을 비교했습니다. 이 과정에서 확인한 예측 오차를 바탕으로 RSRF를 설계했습니다.</p>
 <h2>Dataset &amp; preprocessing</h2>
-<p><a href="https://www.airkorea.or.kr/">AirKorea</a> 대기오염 관측과 <a href="https://data.kma.go.kr/">기상청</a> 기상 관측(AWS/ASOS)을 시간 단위로 결합한 팀 전처리 자료를 사용했습니다.</p>
+<p><a href="https://www.airkorea.or.kr/">AirKorea</a> (한국환경공단) 대기오염 관측과 <a href="https://data.kma.go.kr/">기상청</a> 기상 관측(AWS/ASOS)을 시간 단위로 결합한 팀 전처리 자료를 사용했습니다.</p>
 <div class="table-wrap"><table><tbody><tr><th scope="row">Region</th><td>인천 8개 측정소 (신흥, 영종, 구월동, 검단, 청라, 송도, 길상, 영흥)</td></tr><tr><th scope="row">Period</th><td>2021–2025 (KST, 1시간 간격)</td></tr><tr><th scope="row">Observations</th><td>350,584행 (PM2.5 실측 324,408행)</td></tr><tr><th scope="row">Targets</th><td>3시간 내 최대 상승량 ≥ 9 μg/m³, 향후 1~6시간 실측 농도</td></tr></tbody></table></div>
 <p>PM2.5의 짧은 결측은 과거 2시간 이내 관측값, 긴 결측은 학습 기간의 측정소·월별 중앙값으로 보완했습니다. 예측 입력의 결측·보간 여부를 별도로 기록하고, 분류 및 회귀 정답은 보간값이 아닌 실제 관측값(PM25_obs)으로 생성했습니다. 모델 입력의 나머지 결측은 Train에서 학습한 Median Imputer로 처리했습니다.</p>
 <p class="small">급증 기준은 Train에서 관측한 향후 3시간 최대 상승량의 P90입니다. 기상자료의 세부 보간 규칙과 실시간 수집 지연은 이 평가에서 검증하지 않았습니다.</p>
@@ -19,7 +19,7 @@
 <p>최근 농도 변화량을 이용하는 규칙 기반 방식과 Logistic Regression, Random Forest를 급증 분류에 비교했습니다. 농도 예측에는 현재 농도를 유지하는 Persistence와 6개 미래 시점을 동시에 출력하는 Multi-output Random Forest를 사용했습니다. RF 분류 모델의 확률은 별도의 보정 데이터로 Sigmoid Calibration했습니다.</p>
 <h2>Model optimization</h2>
 <h3>GP-based Bayesian optimization</h3>
-<p>Gaussian Process(GP)를 탐색 목적함수의 Surrogate로 사용하여 RF Hyperparameter를 선택했습니다. 분류는 Validation AP 최대화, 회귀는 Validation MAE 최소화를 목표로 각각 20회 탐색했습니다. Random Search와 GP-BO의 처음 5개 후보는 동일합니다. GP는 Hyperparameter 탐색에 사용했으며 기상 공간 보간이나 농도 회귀 모델 자체로 사용하지 않았습니다.</p>
+<p>Gaussian Process(GP)를 탐색 목적함수의 Surrogate로 사용하여 RF Hyperparameter를 선택했습니다. 분류는 Validation AP 최대화, 회귀는 Validation MAE 최소화를 목표로 각각 20회 탐색했습니다. Random Search와 GP-BO의 처음 5개 후보는 동일합니다. </p>
 <div class="split split-four" aria-label="초기 모델 시간 분할"><div>Train<small>2021–2023</small></div><div>Validation<small>2024.01–06</small></div><div>Calibration<small>2024.07–12</small></div><div>Evaluation<small>2025</small></div></div>
 <div class="table-wrap"><table><thead><tr><th scope="col">Search</th><th scope="col">AP ↑</th><th scope="col">MAE ↓</th></tr></thead><tbody><tr><th scope="row">Initial RF</th><td>0.338234</td><td>5.230218</td></tr><tr><th scope="row">Random Search</th><td>0.351457</td><td>5.173058</td></tr><tr><th scope="row">GP-BO</th><td><strong>0.353116</strong></td><td><strong>5.154936</strong></td></tr></tbody></table></div>
 <p class="small">두 탐색 방법은 각각 20회 평가했습니다. 위 값은 Validation 결과입니다. 선정된 분류·회귀 모델은 각각 200 trees, max_depth 20을 사용합니다.</p>

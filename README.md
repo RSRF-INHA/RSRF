@@ -55,9 +55,17 @@ python -m unittest -v test_factorial.py test_seasonal.py
 python run_seasonal.py --data "C:\path\to\incheon_prepared.zip" --out seasonal_results --jobs 4
 ```
 
-This repository is a research/reference implementation and evaluation code, not a packaged Python library or a pre-trained inference service. The prepared dataset and fitted models are not bundled. Verify the input SHA-256 and software versions against [`seasonal_metrics.json`](rsrf/results/seasonal_metrics.json). Data sources: [AirKorea](https://www.airkorea.or.kr/) and [KMA](https://data.kma.go.kr/). Confirm the relevant permissions before redistributing data or code; no license is assumed.
+This repository is a research/reference implementation and evaluation code, not a packaged Python library or a pre-trained inference service. The prepared dataset and fitted models are not bundled. Verify the input SHA-256 and software versions against [`seasonal_metrics.json`](rsrf/results/seasonal_metrics.json).
+
+## Data availability
+
+Air quality observations: [AirKorea (Korea Environment Corporation)](https://www.airkorea.or.kr/). Meteorological observations: [Korea Meteorological Administration (KMA)](https://data.kma.go.kr/). The study uses a prepared hourly dataset for eight stations in Incheon from 2021 to 2025. The repository contains aggregate evaluation results and two illustrative forecast cases with observed concentrations, not the full observation dataset. Data use and redistribution are subject to the original providers' terms; see the [KMA copyright policy](https://data.kma.go.kr/cmmn/static/staticPage.do?page=pageCr). No third-party data license is granted by this repository.
 
 The [forecast examples](docs/downloads/forecast_examples.json) are two measured surge-positive origins from the reproduced seasonal comparison, selected at the median first-three-hour MAE difference within each improvement/worsening group. The original evaluation data hash, versions and reference agreement are recorded in that file.
+
+## License
+
+No software license has been declared for this repository.
 
 ## Project website
 
@@ -67,4 +75,4 @@ The static research site is in `docs/` and is published from `main:/docs` throug
 python -m http.server 8000 --directory docs
 ```
 
-Visit `http://localhost:8000/`. No backend or model retraining is required for the project website. Update `docs/data/project.js` to maintain author and repository information. Changes pushed to `main` are published through the existing Pages deployment.
+Visit `http://localhost:8000/`. No backend or model retraining is required for the project website. Changes pushed to `main` are published through GitHub Pages.

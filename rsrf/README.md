@@ -1,32 +1,43 @@
-# AirSwap: frozen B0–B3 seasonal and cross-year comparison
+# RSRF: Experiment protocol
 
-This package extends the existing controlled B0–B3 experiment, without developing or tuning another algorithm. The prepared input ZIP and deployed 200-tree GP-BO model are not modified. The original factorial code and Q2 reference metrics are bundled to check reproducibility. No training data or fitted model is included.
+Reference implementation and evaluation of Regional and Surge-guided Residual Forecasting (RSRF). The repository contains the experiment code, configuration, and reference metrics. The prepared input dataset and fitted models are not included.
 
-## Run on Windows
+## Run the experiments
 
-Extract to a new folder and open PowerShell in that folder. Use the existing `airswap` Python environment.
+From the `rsrf/` directory, use Python 3.12 and install the dependencies:
 
 ```powershell
-conda shell.powershell hook | Out-String | Invoke-Expression
-conda activate airswap
+python -m pip install -r requirements.txt
 python -m unittest -v test_factorial.py test_seasonal.py
-python run_seasonal.py --data "$HOME\Desktop\ML\AirSwap_Model_Ready\data\incheon_prepared.zip" --out seasonal_results --jobs 4
-Get-Content seasonal_results\comparison.csv -Encoding UTF8
+python run_seasonal.py --data path/to/incheon_prepared.zip --out seasonal_results --jobs 4
 ```
 
-Use a fresh output directory for a repeated run. Requirements: Python 3.12 or compatible, NumPy 2.3.5, pandas 2.2.3, scikit-learn 1.8.0, threadpoolctl (scikit-learn dependency). Reference execution versions and input SHA-256 are recorded in `results/seasonal_metrics.json`.
+Use a new output directory for each run. The reference software versions and the SHA-256 of the prepared input ZIP are recorded in `results/seasonal_metrics.json`.
 
-## Protocol
+## Models
 
-- Train: 2021–2023. Calibration: Jan–Mar 2024. Evaluation: Apr–Jun 2024, Jul–Dec 2024, Jan–Dec 2025. KST. Purge the last six forecast-origin hours of each split to prevent targets crossing split boundaries. A single frozen classifier and two single-RF regressors are shared across all evaluation dates.
-- Same 58-dimensional A3 features, RF hyperparameters, seed 2026, train-only P90 surge threshold +9 ug/m3, calibration residual pool size 4,000, 256 forecast samples, and weighting formula as the preceding B0–B3 experiment. The imputer, anchor and scaler use Train only; the probability calibrator and residual pool use Jan–Mar 2024 only. No adaptive weights, ESS constraints, additional features, BO, or multi-RF ensemble.
-- B0: direct concentration RF plus global residual sampling. B1: regional anchor + residual RF plus global residual sampling. B2: direct RF plus state-conditioned residual sampling and original classifier-guided reweighting. B3: both proposed algorithms. The same calibration rows and common random sample indices or nearest-neighbor indices are used for corresponding comparisons. The original Q2 evaluation is first in the sampling sequence so the previous experiment can be reproduced.
-- All metrics use the same complete measured six-hour targets. `event_ap` refers to the regression distribution's implied surge score; the independent classifier itself is identical in all variants. `mae_mean` and `mae_median` distinguish distribution mean/median. `surge_mae_mean` is mean forecast MAE over the first three horizons on observed surge-positive origins. `crps` is the average marginal CRPS, not a joint trajectory score; coverage is marginal. Raw samples are internal numerical representations of the forecast distribution, not a new application or scheduling feature.
-- Seasons are grouped by forecast-origin calendar month (spring Mar–May, summer Jun–Aug, autumn Sep–Nov, winter Jan–Feb and Dec of the same calendar year). For 2024, only Apr–May and Dec are available for evaluation; these are explicitly incomplete seasons. The 2025 winter calendar group contains non-contiguous months. A separate contiguous Dec 2024–Feb 2025 winter group is supplied. Forecasts may cross internal season boundaries; evaluation origins define season membership. Additional matched-month groups compare Apr–Dec in both years, Apr–May and Dec. Groups overlap: never sum or average all summary rows together. The `all` group is the actual pooled estimate, not a mean of seasonal APs.
-- These are controlled single-RF (30-tree) research comparisons, not results for the earlier 200-tree deployed model. 2025 was already inspected in the original project; these extended comparisons are exploratory, not an independent final test. Upstream team preprocessing is inherited and full causal/operational auditing remains pending. No model settings are selected using the new evaluation rows. The seven-day paired block bootstrap intervals are descriptive and do not establish general statistical significance.
+| Experiment ID | Model | Regional residual forecasting | Surge-guided residual correction |
+| --- | --- | :---: | :---: |
+| B0 | Baseline (direct RF + global residual sampling) | | |
+| B1 | Regional only | ✓ | |
+| B2 | Surge-guided only | | ✓ |
+| B3 | RSRF | ✓ | ✓ |
+
+All four variants share the same 58-dimensional inputs and RF settings: 30 trees, max depth 10, min samples leaf 20, max features 0.5, seed 2026. A shared calibrated classifier estimates the probability that PM2.5 increases by at least 9 μg/m³ within three hours (training-set P90). Two regressors predict six future concentrations directly or via a regional anchor and residuals, respectively. The calibration pool contains 4,000 residual vectors; each predictive distribution uses 256 samples. Corresponding variants share residual sampling indices where applicable. If either surge or non-surge group is absent, uniform weights are used.
+
+## Evaluation protocol
+
+- Train: 2021–2023. Calibration: January–March 2024. Evaluation: April–June 2024, July–December 2024, and January–December 2025 (KST). Forecast origins whose six-hour targets cross a split boundary are excluded. The imputer, regional anchor and scaler are fitted on Train; the classifier calibrator and residual pool are built on Calibration.
+- All metrics use common complete measured six-hour targets. `mae_mean` and `mae_median` refer to the distribution mean and median. `surge_mae_mean` is MAE over the first three horizons for observed surge-positive origins. `crps` is mean marginal CRPS; interval coverage is marginal. `event_ap` is computed from the regression distribution, not from the shared RF classifier.
+- Seasonal groups use the month of the forecast origin: spring (March–May), summer (June–August), autumn (September–November), winter (January–February and December of the same year). Spring and winter 2024 are incomplete. The 2025 calendar-winter group is non-contiguous; a separate December 2024–February 2025 group is provided. Forecasts can cross internal season boundaries. Additional matched-month groups overlap with the seasonal and annual groups. The `all` group is computed on pooled samples; do not sum or average overlapping groups.
+- The April–June 2024 reference comparison is retained in `reference_q2.json`. The evaluation is retrospective: April–June 2024 overlaps earlier model development, and the 2025 data was inspected in earlier evaluations. Paired seven-day block bootstrap intervals are descriptive. The reported performance concerns the fixed RF settings and the prepared historical dataset.
 
 ## Outputs
 
-- `comparison.csv`: group/model summary including sample counts, MAE/RMSE, surge MAE, marginal CRPS, interval score, coverage, width, event AP/Brier, and ESS.
-- `seasonal_metrics.json`: detailed metrics, per-horizon results, protocol, Q2 reproduction differences, anchor coefficients and pooled paired bootstrap differences versus B0.
-- `run.log`, `unit_test.log`: actual execution records (reference results included in the delivered package).
+- `results/comparison.csv`: group and model summary, sample counts, error and probabilistic metrics.
+- `results/seasonal_metrics.json`: detailed metrics, per-horizon results, input hash, software versions, anchor coefficients, reference agreement, and paired bootstrap intervals.
+- `results/run.log` and `results/unit_test.log`: execution and test records.
+
+## Data sources
+
+Air quality: [AirKorea (Korea Environment Corporation)](https://www.airkorea.or.kr/). Meteorology: [Korea Meteorological Administration](https://data.kma.go.kr/). The prepared dataset is not distributed; obtain the source data under the respective providers' terms.
