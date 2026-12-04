@@ -1,6 +1,6 @@
 # RSRF: Regional and Surge-guided Residual Forecasting
 
-AirSwap · Inha University · Machine Learning Project · 2026
+Machine Learning Project · 2026
 
 [Project page](https://rsrf-inha.github.io/RSRF/) · [Method](https://rsrf-inha.github.io/RSRF/method.html) · [Results](https://rsrf-inha.github.io/RSRF/results.html)
 
