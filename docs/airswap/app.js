@@ -1,8 +1,8 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id), P=window.AirSwapPlanner;
-  const replayPayload=window.AIRSWAP_REPLAY;
-  let payload=replayPayload,livePayload=null,liveBusy=false;
+  const MODEL_VERSION='rsrf-b3-30t-20261204-v1';
+  let payload=null,livePayload=null,liveBusy=false;
   const isLive=()=>payload?.mode==='observational_nowcast';
   const earliest=()=>isLive()&&forecast?Math.max(0,Math.min(12,Math.ceil((Date.now()-Date.parse(forecast.as_of))/1800000))):0;
   const fresh=p=>p&&Number.isFinite(Date.parse(p.as_of))&&Date.parse(p.as_of)<=Date.now()&&Date.now()-Date.parse(p.as_of)<=120*60000&&Date.parse(p.generated_at)>=Date.parse(p.as_of)&&Date.parse(p.generated_at)<=Date.now()+60000;
@@ -19,17 +19,17 @@
   const displayDuration=n=>n<2?'30분':n%2?`${Math.floor(n/2)}시간 30분`:`${n/2}시간`;
   let forecast=null,plan=[],nextId=1,selectedResult=null;
   const newActivity=(name,start,duration,outdoor,fixed=false,maxShift=8)=>({id:`a${nextId++}`,name,start,duration,outdoor,fixed,maxShift});
-  const defaultPlan=()=>{const e=earliest();if(!isLive())return [newActivity('과제',0,2,false),newActivity('팀 미팅',4,2,false,true,0),newActivity('야외 러닝',8,2,true),newActivity('독서',10,2,false)];if(12-e<2)return [];return [newActivity('과제',e,1,false),newActivity('야외 러닝',Math.max(e+1,10),Math.min(2,12-Math.max(e+1,10)),true)];};
+  const defaultPlan=()=>{const e=earliest();if(12-e<2)return [];return [newActivity('과제',e,1,false),newActivity('야외 러닝',Math.max(e+1,10),Math.min(2,12-Math.max(e+1,10)),true)];};
   function error(el,message){el.hidden=!message;el.textContent=message||'';}
   function emptyComparison(message='활동을 입력하고 일정 비교하기를 누르면 제약을 만족하는 변경안을 찾습니다.'){
     selectedResult=null;
     $('comparison-body').innerHTML=`<div class="empty-state"><span class="swap-symbol" aria-hidden="true">⇄</span><h3>일정을 비교해 보세요.</h3><p>${esc(message)}</p></div>`;
   }
-  function invalidate(){error($('plan-error'),'');emptyComparison('일정 또는 비교 기준이 변경되었습니다. 다시 비교해 보세요.');}
+  function invalidate(){error($('plan-error'),'');emptyComparison('일정이 변경되었습니다. 다시 비교해 보세요.');}
   function validatePayload(data){
-    if(!P||!data||data.schema_version!==1||!['historical_replay','observational_nowcast'].includes(data.mode)||data.horizon_hours!==6||!Array.isArray(data.forecasts)||!data.forecasts.length||data.model_version!==replayPayload.model_version||data.surge_threshold!==9)throw new Error('사용할 수 있는 과거 예측 자료가 없습니다.');
+    if(!P||!data||data.schema_version!==1||data.mode!=='observational_nowcast'||data.horizon_hours!==6||!Array.isArray(data.forecasts)||!data.forecasts.length||data.model_version!==MODEL_VERSION||data.surge_threshold!==9)throw new Error('사용할 수 있는 최신 예측 자료가 없습니다.');
     const ids=new Set();
-    for(const f of data.forecasts){if(typeof f.id!=='string'||ids.has(f.id)||!Number.isFinite(Date.parse(f.as_of))||typeof f.station_id!=='string'||typeof f.station_name!=='string'||!Number.isFinite(f.surge_probability)||f.surge_probability<0||f.surge_probability>1)throw new Error('예측 자료가 올바르지 않습니다.');ids.add(f.id);P.checkForecast(f);if(data.mode==='observational_nowcast'&&f.as_of!==data.as_of)throw new Error('예측 기준 시각이 일치하지 않습니다.');}
+    for(const f of data.forecasts){if(typeof f.id!=='string'||ids.has(f.id)||!Number.isFinite(Date.parse(f.as_of))||typeof f.station_id!=='string'||typeof f.station_name!=='string'||!Number.isFinite(f.surge_probability)||f.surge_probability<0||f.surge_probability>1)throw new Error('예측 자료가 올바르지 않습니다.');ids.add(f.id);P.checkForecast(f);if(f.as_of!==data.as_of)throw new Error('예측 기준 시각이 일치하지 않습니다.');}
   }
   function dates(preferred){
     const rows=payload.forecasts.filter(f=>f.station_id===$('station').value).sort((a,b)=>a.as_of.localeCompare(b.as_of));
@@ -45,7 +45,7 @@
     P.checkForecast(forecast);if(isLive()&&!fresh(payload)){expireLive();return;}if(isLive()&&previous?.as_of!==forecast.as_of)plan=[];error($('load-error'),'');$('forecast-content').hidden=false;$('workspace').hidden=false;
     $('forecast-caption').textContent=`${forecast.station_name} 관측소 · ${fullTime(forecast.as_of)} 기준`;
     $('forecast-window').textContent=`${clock(forecast,0)}–${clock(forecast,12)} (KST)`;
-    $('forecast-note').textContent=isLive()?`최신 관측 기반 실험 예측 · 생성 ${fullTime(payload.generated_at)} KST. 현재 시각 이후의 30분 단위 일정만 비교할 수 있습니다. 시간별 5–95% 가중 분위수이며 공식 대기질 예보가 아닙니다.`:'과거 자료 재현 · 실시간 예보가 아닙니다. 시간별 5–95% 가중 분위수이며, 여섯 시간 전체를 동시에 90% 보장하는 구간은 아닙니다.';
+    $('forecast-note').textContent=`최신 관측 기반 실험 예측 · 생성 ${fullTime(payload.generated_at)} KST. 현재 시각 이후의 30분 단위 일정만 비교할 수 있습니다. 시간별 5–95% 가중 분위수이며 공식 대기질 예보가 아닙니다.`;
     $('surge-prob').textContent=val(forecast.surge_probability*100,1);
     const first=Math.min(5,Math.floor(earliest()/2));
     const low=first+forecast.mean.slice(first).indexOf(Math.min(...forecast.mean.slice(first)));
@@ -110,79 +110,78 @@
     error($('plan-error'),'');
     try{
       if(!plan.length){emptyComparison('비교할 활동이 없습니다.');return;}
-      const original=plan.map(a=>({...a}));const opt=P.optimize(original,forecast,$('criterion').value,earliest()),m=P.compare(original,opt.candidate,forecast,earliest());
+      const original=plan.map(a=>({...a}));const opt=P.optimize(original,forecast,'mean',earliest()),m=P.compare(original,opt.candidate,forecast,earliest());
       const meaningful=opt.originalScore-opt.candidateScore>1e-8;
-      const header=!m.outdoorHours?'실외 활동이 없습니다.':!meaningful?'현재 일정에서 변경 이점이 없습니다.':opt.mode==='upper'?'보수적 점수가 더 낮은 일정입니다.':'예상 농도·시간 지표가 더 낮은 일정입니다.';
+      const header=!m.outdoorHours?'실외 활동이 없습니다.':!meaningful?'현재 일정에서 변경 이점이 없습니다.':'예상 농도·시간 지표가 더 낮은 일정입니다.';
       const subtitle=!meaningful?'원래 일정을 유지합니다.':`${opt.changed}개 활동 변경 · 총 시작 시각 이동 ${opt.movementMinutes}분`;
       const changed=opt.candidate.filter(a=>original.find(b=>b.id===a.id).start!==a.start);
       const delta=m.reductionPct===null?'–':`${m.reductionPct>=0?'−':'+'}${val(Math.abs(m.reductionPct))}%`;
       const bars=`<div class="timeline-scroll"><div class="timeline"><div class="timeline-times"><span></span>${Array.from({length:6},(_,i)=>`<span style="grid-column:${2*i+2}/span 2">${clock(forecast,2*i)}</span>`).join('')}</div>${timelineRow('기존 일정',original,original)}${timelineRow('AirSwap',opt.candidate,original)}</div></div>`;
-      $('comparison-body').innerHTML=`${bars}<div class="verdict"><div><h3>${esc(header)}</h3><p>${esc(subtitle)}</p></div><div class="big-delta">${delta}</div></div><div class="metrics"><div class="metric"><span>예상 지표 · 기존</span><strong>${val(m.before,2)}</strong><small>μg·h/m³</small></div><div class="metric"><span>예상 지표 · 비교안</span><strong>${val(m.after,2)}</strong><small>μg·h/m³</small></div><div class="metric"><span>개선 경로 비율</span><strong>${pct(m.improvementProbability)}</strong><small>256개 가중 예측 경로</small></div></div><p class="caption">예상 감소량의 90% 범위: ${val(m.lower90,2)} ~ ${val(m.upper90,2)} μg·h/m³${m.lower90<0?' (증가하는 경로도 포함)':''}. 양수는 비교안의 지표가 낮다는 뜻입니다.</p>${opt.mode==='upper'?`<p class="caption">시간별 상한 합산 점수: ${val(opt.originalScore,2)} → ${val(opt.candidateScore,2)} μg·h/m³. 전체 일정의 95% 분위수와는 다릅니다.</p>`:''}${changed.length?`<div class="changes"><h3>변경된 활동</h3>${changed.map(a=>`<div class="change-row"><span>${esc(a.name)}</span><span>${clock(forecast,original.find(b=>b.id===a.id).start)} → ${clock(forecast,a.start)}</span></div>`).join('')}</div>`:''}<div class="comparison-actions"><button type="button" class="secondary" id="download-plan">비교 결과 저장 (.json)</button>${meaningful?'<button type="button" class="secondary" id="apply-plan">비교안 적용</button>':''}</div>`;
+      $('comparison-body').innerHTML=`${bars}<div class="verdict"><div><h3>${esc(header)}</h3><p>${esc(subtitle)}</p></div><div class="big-delta">${delta}</div></div><div class="metrics"><div class="metric"><span>예상 지표 · 기존</span><strong>${val(m.before,2)}</strong><small>μg·h/m³</small></div><div class="metric"><span>예상 지표 · 비교안</span><strong>${val(m.after,2)}</strong><small>μg·h/m³</small></div><div class="metric"><span>개선 경로 비율</span><strong>${pct(m.improvementProbability)}</strong><small>256개 가중 예측 경로</small></div></div><p class="caption">예상 감소량의 90% 범위: ${val(m.lower90,2)} ~ ${val(m.upper90,2)} μg·h/m³${m.lower90<0?' (증가하는 경로도 포함)':''}. 양수는 비교안의 지표가 낮다는 뜻입니다.</p>${changed.length?`<div class="changes"><h3>변경된 활동</h3>${changed.map(a=>`<div class="change-row"><span>${esc(a.name)}</span><span>${clock(forecast,original.find(b=>b.id===a.id).start)} → ${clock(forecast,a.start)}</span></div>`).join('')}</div>`:''}<div class="comparison-actions"><button type="button" class="secondary" id="download-plan">비교 결과 저장 (.json)</button>${meaningful?'<button type="button" class="secondary" id="apply-plan">비교안 적용</button>':''}</div>`;
       selectedResult={original,candidate:opt.candidate,metrics:m,mode:opt.mode};
       $('download-plan').addEventListener('click',downloadPlan);
       $('apply-plan')?.addEventListener('click',()=>{if(isLive()&&(!fresh(payload)||opt.candidate.some(a=>a.start<earliest()))){invalidate();error($('plan-error'),'이미 경과한 일정이 있습니다. 다시 비교해 주세요.');return;}plan=opt.candidate.map(a=>({...a}));renderActivities();runComparison();});
     }catch(e){emptyComparison('시간과 제약을 확인한 뒤 다시 비교해 주세요.');if(reportError)error($('plan-error'),e.message||'일정 계산에 실패했습니다.');}
   }
-  function expireLive(){
-    $('mode-name').textContent='최신 자료 지연';$('mode-description').textContent='예측 기준 시각으로부터 2시간 경과';
-    $('data-status').classList.remove('is-live');$('forecast-content').hidden=true;$('workspace').hidden=true;
-    error($('load-error'),'최신 예측의 유효 시간이 지났습니다. 최신 자료를 다시 확인하거나 과거 재현으로 전환하세요.');
-    $('source-mode').querySelector('[value="live"]').disabled=true;selectedResult=null;
+  function unavailable(expired=false){
+    $('mode-name').textContent=expired?'최신 자료 지연':'최신 자료 없음';
+    $('mode-description').textContent=expired?'예측 기준 시각으로부터 2시간 경과':'관측 기반 예측을 기다리고 있습니다';
+    $('data-status').classList.remove('is-live');
+    $('forecast-content').hidden=true;$('workspace').hidden=true;
+    $('station').disabled=true;$('date').disabled=true;
+    error($('load-error'),expired?'최신 예측의 유효 시간이 지났습니다. 최신 자료 확인을 눌러 다시 불러오세요.':'현재 사용할 수 있는 최신 예측이 없습니다. 잠시 후 최신 자료 확인을 눌러주세요.');
+    selectedResult=null;
   }
-  function selectSource(mode){
-    if(mode==='live'&&!fresh(livePayload)){expireLive();return;}
+  function expireLive(){unavailable(true);}
+  function selectLive(){
+    if(!fresh(livePayload)){expireLive();return;}
     const oldStation=$('station').value;
-    payload=mode==='live'?livePayload:replayPayload;validatePayload(payload);forecast=null;plan=[];selectedResult=null;
-    $('source-mode').value=mode;$('mode-name').textContent=isLive()?'최신 관측 기반':'과거 데이터 재현';
-    $('mode-description').textContent=isLive()?'실험 예측 · 시간별 갱신':'실시간 예보가 아닙니다';$('data-status').classList.toggle('is-live',isLive());
-    const stations=new Map(payload.forecasts.map(f=>[f.station_id,f.station_name]));$('station').replaceChildren(...Array.from(stations,([id,name])=>option(id,name)));
+    validatePayload(livePayload);payload=livePayload;forecast=null;plan=[];selectedResult=null;
+    $('mode-name').textContent='최신 관측 기반';
+    $('mode-description').textContent='실험 예측 · 시간별 갱신';$('data-status').classList.add('is-live');
+    const stations=new Map(payload.forecasts.map(f=>[f.station_id,f.station_name]));
+    $('station').replaceChildren(...Array.from(stations,([id,name])=>option(id,name)));
     $('station').value=stations.has(oldStation)?oldStation:stations.has('823705')?'823705':stations.keys().next().value;
-    if(!isLive())plan=defaultPlan();dates(isLive()?payload.as_of:'2025-07-15T09:00:00+09:00');
-    $('reset-plan').textContent='예시 일정';
-    if(isLive())emptyComparison('현재 시각 이후의 활동을 추가하여 비교하세요.');
+    $('station').disabled=false;$('date').disabled=false;
+    dates(payload.as_of);
+    emptyComparison('현재 시각 이후의 활동을 추가하여 비교하세요.');
   }
-  async function refreshLive(trigger='manual',canAuto=()=>false){
+  async function refreshLive(trigger='manual'){
     if(liveBusy)return;liveBusy=true;$('refresh-live').disabled=true;
     try{
-      if(location.protocol==='file:')throw new Error('file preview');
-      const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6000);let r;
-      try{r=await fetch('live.json?t='+Date.now(),{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error('unavailable');const data=await r.json();validatePayload(data);if(data.mode!=='observational_nowcast'||!fresh(data))throw new Error('stale');livePayload=data;}finally{clearTimeout(timer);}
-      $('source-mode').querySelector('[value="live"]').disabled=false;
+      const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6000);
+      try{
+        const r=await fetch('live.json?t='+Date.now(),{cache:'no-store',signal:ctl.signal});
+        if(!r.ok)throw new Error('unavailable');
+        const data=await r.json();validatePayload(data);
+        if(!fresh(data))throw new Error('stale');
+        if(payload&&Date.parse(data.as_of)<Date.parse(payload.as_of))throw new Error('older snapshot');
+        livePayload=data;
+      }finally{clearTimeout(timer);}
       $('live-message').textContent=`최신 관측 기준 ${fullTime(livePayload.as_of)} KST · ${livePayload.forecasts.length}개 관측소`;
-      const auto=trigger==='initial'&&canAuto();
-      if(auto)selectSource('live');
-      else if(!isLive()){
-        if(trigger==='manual'&&(!plan.length||window.confirm('최신 예측으로 전환하면 기존 일정 입력이 초기화됩니다. 전환할까요?')))selectSource('live');
-      }else if(livePayload.as_of!==payload.as_of){
-        if(!plan.length||(trigger==='manual'&&window.confirm('새 예측이 있습니다. 현재 입력을 초기화하고 전환할까요?')))selectSource('live');
+      if(!payload)selectLive();
+      else if(livePayload.as_of!==payload.as_of){
+        if(!plan.length||(trigger==='manual'&&window.confirm('새 예측이 있습니다. 현재 입력을 초기화하고 전환할까요?')))selectLive();
         else $('live-message').textContent+=' · 새 예측이 있습니다. 최신 자료 확인을 눌러 전환할 수 있습니다.';
-      }else if(!fresh(payload))selectSource('live');
+      }
+      if(!fresh(payload))expireLive();
     }catch(e){
-      $('live-message').textContent=fresh(livePayload)?'최신 자료 갱신을 확인하지 못했습니다. 마지막 유효 예측은 계속 사용할 수 있습니다.':'현재 사용할 수 있는 최신 예측이 없습니다. 과거 데이터 재현을 이용할 수 있습니다.';
-      if(!fresh(livePayload))$('source-mode').querySelector('[value="live"]').disabled=true;
-      if(isLive()&&!fresh(payload))expireLive();
+      $('live-message').textContent=fresh(payload)?'최신 자료 갱신을 확인하지 못했습니다. 마지막 유효 예측은 계속 사용할 수 있습니다.':'최신 예측을 불러오지 못했습니다. 잠시 후 다시 확인하세요.';
+      if(!fresh(payload))unavailable(Boolean(payload));
     }finally{liveBusy=false;$('refresh-live').disabled=false;}
   }
   try{
-    validatePayload(replayPayload);
+    if(!P)throw new Error('일정 비교 기능을 불러오지 못했습니다. 페이지를 새로고침하세요.');
     $('station').addEventListener('change',()=>dates(forecast?.as_of));
     $('date').addEventListener('change',chooseForecast);
-    $('source-mode').addEventListener('change',()=>{
-      const mode=$('source-mode').value;if(plan.length&&!window.confirm('예측 자료를 변경하면 기존 일정 입력이 초기화됩니다. 전환할까요?')){$('source-mode').value=isLive()?'live':'replay';return;}selectSource(mode);
-    });
     $('refresh-live').addEventListener('click',()=>refreshLive('manual'));
     $('reset-plan').addEventListener('click',()=>{plan=defaultPlan();renderActivities();invalidate();});
     $('clear-plan').addEventListener('click',()=>{plan=[];renderActivities();invalidate();});
     $('add-activity').addEventListener('click',addActivity);
     $('compare-plan').addEventListener('click',()=>runComparison());
-    $('criterion').addEventListener('change',()=>{$('criterion-note').textContent=$('criterion').value==='upper'?'시간별 95% 분위수를 활동 시간에 곱해 합산합니다. 같은 점수에서는 이동 시간이 짧은 일정을 우선합니다.':'같은 점수에서는 이동 시간이 짧은 일정을 우선합니다.';invalidate();});
-    selectSource('replay');
-    // Do not reset a user's schedule during a background fetch. Only auto-select live
-    // on initial load if no interaction has occurred.
-    let interacted=false;document.addEventListener('pointerdown',()=>{interacted=true;},{once:true});document.addEventListener('keydown',()=>{interacted=true;},{once:true});
-    const initialRefresh=async()=>{await refreshLive('initial',()=>!interacted);};
-    initialRefresh();
+    refreshLive('initial');
     setInterval(()=>{if(!document.hidden)refreshLive('poll');},300000);
     let prevSlot=earliest();setInterval(()=>{if(isLive()){if(!fresh(payload)){expireLive();return;}const slot=earliest();if(slot!==prevSlot){prevSlot=slot;renderActivities();if(plan.some(a=>a.start<slot)||selectedResult?.candidate.some(a=>a.start<slot)){invalidate();error($('plan-error'),'일부 활동 시작 시각이 지났습니다. 다시 설정하세요.');}}}},15000);
   }catch(e){error($('load-error'),e.message||'예측 자료를 불러오지 못했습니다.');$('forecast-content').hidden=true;$('workspace').hidden=true;}
 })();
+
