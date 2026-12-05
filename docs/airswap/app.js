@@ -23,7 +23,8 @@
   function error(el,message){el.hidden=!message;el.textContent=message||'';}
   function emptyComparison(message='활동을 입력하고 일정 비교하기를 누르면 제약을 만족하는 변경안을 찾습니다.'){
     selectedResult=null;
-    $('comparison-body').innerHTML=`<div class="empty-state"><span class="swap-symbol" aria-hidden="true">⇄</span><h3>일정을 비교해 보세요.</h3><p>${esc(message)}</p></div>`;
+    $('comparison-body').innerHTML=`<div class="empty-state"><p>${esc(message)}</p></div>`;
+    renderTimeline();
   }
   function invalidate(){error($('plan-error'),'');emptyComparison('일정이 변경되었습니다. 다시 비교해 보세요.');}
   function validatePayload(data){
@@ -47,24 +48,24 @@
     $('forecast-window').textContent=`${clock(forecast,0)}–${clock(forecast,12)} (KST)`;
     $('forecast-note').textContent=`최신 관측 기반 실험 예측 · 생성 ${fullTime(payload.generated_at)} KST. 현재 시각 이후의 30분 단위 일정만 비교할 수 있습니다. 시간별 5–95% 가중 분위수이며 공식 대기질 예보가 아닙니다.`;
     $('surge-prob').textContent=val(forecast.surge_probability*100,1);
-    const first=Math.min(5,Math.floor(earliest()/2));
-    const low=first+forecast.mean.slice(first).indexOf(Math.min(...forecast.mean.slice(first)));
-    $('low-window').textContent=`${clock(forecast,Math.max(earliest(),2*low))}–${clock(forecast,2*low+2)}`;
-    $('low-value').textContent=`${val(forecast.mean[low])} μg/m³ · 시간 구간 근사`;
     $('fallback').hidden=forecast.reweight_supported;
     drawForecast();renderActivities();invalidate();runComparison(false);
   }
   function drawForecast(){
-    const f=forecast;const w=700,h=244,L=42,R=20,T=10,B=34,pw=w-L-R,ph=h-T-B;
-    const top=Math.max(5,...f.upper90,...f.mean),step=top>40?10:top>20?5:top>10?5:2;
-    const max=Math.ceil(top/step)*step,x=i=>L+pw*i/5,y=v=>T+(1-v/max)*ph;
-    let svg=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(f.station_name)} 관측소 시간별 평균과 90% 예측구간">`;
-    for(let k=0;k<=max;k+=step){const yy=y(k);svg+=`<line x1="${L}" y1="${yy}" x2="${w-R}" y2="${yy}" stroke="#e1e7de"/><text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="11" fill="#65756b">${k}</text>`;}
-    const upper=f.upper90.map((v,i)=>`${x(i)},${y(v)}`),lower=f.lower90.map((v,i)=>`${x(i)},${y(v)}`).reverse();
-    svg+=`<polygon points="${upper.concat(lower).join(' ')}" fill="#dceadb" fill-opacity=".9"/><polyline points="${f.mean.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#305d49" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
-    for(let i=0;i<6;i++)svg+=`<circle cx="${x(i)}" cy="${y(f.mean[i])}" r="4" fill="#305d49"><title>${clock(f,2*(i+1))}: ${val(f.mean[i],2)} μg/m³ (${val(f.lower90[i],2)}–${val(f.upper90[i],2)})</title></circle><text x="${x(i)}" y="${h-12}" font-size="11" fill="#65756b" text-anchor="middle">${clock(f,2*(i+1))}</text>`;
-    $('forecast-chart').innerHTML=svg+'</svg>';
-    $('hour-values').innerHTML=f.mean.map((m,i)=>`<div><span>+${i+1}h</span><strong>${val(m)}</strong><span>${val(f.lower90[i])}–${val(f.upper90[i])}</span></div>`).join('');
+    const f=forecast,w=1200,h=232,T=55,B=16,ph=h-T-B;
+    const max=Math.ceil(Math.max(20,...f.upper90,...f.mean)/10)*10;
+    const x=i=>(i+.5)*w/6,y=v=>T+(1-v/max)*ph;
+    const first=Math.min(5,Math.floor(earliest()/2));
+    const low=first+f.mean.slice(first).indexOf(Math.min(...f.mean.slice(first)));
+    let svg=`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(f.station_name)} 시간별 PM2.5 평균과 90% 예측구간. 아래에 시간별 수치가 있습니다.">`;
+    for(const k of [0,15,max])svg+=`<line x1="0" y1="${y(k)}" x2="${w}" y2="${y(k)}" stroke="#deddd6" stroke-dasharray="${k===15?'4 5':'0'}"/><text x="-10" y="${y(k)+4}" text-anchor="end" font-size="11" fill="#7e7e76">${k}</text>`;
+    const band=[`0,${y(f.upper90[0])}`,...f.upper90.map((v,i)=>`${x(i)},${y(v)}`),`${w},${y(f.upper90[5])}`,`${w},${y(f.lower90[5])}`,...f.lower90.map((v,i)=>`${x(i)},${y(v)}`).reverse(),`0,${y(f.lower90[0])}`];
+    svg+=`<polygon points="${band.join(' ')}" fill="#dcebf8" fill-opacity=".85"/><polyline points="${f.mean.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#1c1c1b" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    f.mean.forEach((v,i)=>{svg+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#1c1c1b"><title>${clock(f,2*i)}–${clock(f,2*i+2)}: ${val(v)} μg/m³ (${val(f.lower90[i])}–${val(f.upper90[i])})</title></circle>`;});
+    const anchor=low<3?'start':'end',tx=x(low)+(low<3?25:-25);
+    svg+=`<path d="M${x(low)},${y(f.mean[low])-7} V32 H${tx}" fill="none" stroke="#7e7e76" stroke-width="1"/><text x="${tx}" y="21" text-anchor="${anchor}" font-size="13" fill="#1c1c1b">${clock(f,Math.max(earliest(),2*low))}–${clock(f,2*low+2)}, 남은 구간 중 가장 낮아요</text></svg>`;
+    $('forecast-chart').innerHTML=svg;
+    $('hour-values').innerHTML=f.mean.map((m,i)=>`<div class="${2*i+2<=earliest()?'elapsed':''}"><strong>${clock(f,2*i)}–${clock(f,2*i+2)}</strong><small>${val(m)} (${val(f.lower90[i])}–${val(f.upper90[i])})</small></div>`).join('');
   }
   function renderActivities(){
     const root=$('activities');root.replaceChildren();
@@ -75,9 +76,11 @@
       for(let j=earliest();j<12;j++)start.add(option(j,clock(forecast,j)));
       if(a.start<earliest()){const expired=option(a.start,clock(forecast,a.start)+' (경과)');expired.disabled=true;start.add(expired);}
       for(let j=1;j<=12;j++)duration.add(option(j,displayDuration(j)));
-      for(let j=0;j<=12;j++)shift.add(option(j,j===0?'이동 없음':`±${displayDuration(j)}`));
+      for(let j=0;j<=12;j++)shift.add(option(j,j===0?'0분':displayDuration(j)));
       start.value=String(a.start);duration.value=String(a.duration);shift.value=String(a.maxShift);shift.disabled=a.fixed;
-      const update=()=>{a.name=name.value;a.start=Number(start.value);a.duration=Number(duration.value);a.outdoor=type.value==='outdoor';a.fixed=fixed.checked;a.maxShift=Number(shift.value);shift.disabled=a.fixed;invalidate();};
+      const appearance=()=>{item.querySelector('.move-rule').hidden=a.fixed;item.querySelector('.fixed-rule').hidden=!a.fixed;type.classList.toggle('is-outdoor',a.outdoor);};
+      appearance();
+      const update=()=>{a.name=name.value;a.start=Number(start.value);a.duration=Number(duration.value);a.outdoor=type.value==='outdoor';a.fixed=fixed.checked;a.maxShift=Number(shift.value);shift.disabled=a.fixed;appearance();invalidate();};
       name.addEventListener('input',update);for(const el of [start,duration,type,fixed,shift])el.addEventListener('change',update);
       item.querySelector('.delete-activity').addEventListener('click',()=>{plan=plan.filter(x=>x.id!==a.id);renderActivities();invalidate();});
       root.append(item);
@@ -91,10 +94,33 @@
     if(start===undefined){error($('plan-error'),'빈 시간대가 없습니다. 기존 활동의 시간을 조정해 주세요.');return;}
     const a=newActivity('새 활동',start,1,true);plan.push(a);renderActivities();invalidate();$('activities').querySelector(`[data-id="${a.id}"] .activity-name`)?.select();
   }
-  function timelineRow(label,arr,original){
+  function renderTimeline(candidate=null,original=plan){
+    if(!forecast)return;
     const byId=new Map(original.map(a=>[a.id,a]));
-    return `<div class="timeline-row"><div class="row-label" style="grid-column:1;grid-row:1">${esc(label)}</div>${Array.from({length:12},(_,i)=>`<div class="slot-bg" style="grid-column:${i+2}" aria-hidden="true"></div>`).join('')}${sorted(arr).map(a=>{
-      const moved=byId.get(a.id).start!==a.start;return `<div class="activity-block ${a.outdoor?'outdoor':''} ${moved?'moved':''}" style="grid-column:${a.start+2}/span ${a.duration}" title="${esc(a.name)} ${clock(forecast,a.start)}–${clock(forecast,a.start+a.duration)} ${a.fixed?'고정':''}"><strong>${a.fixed?'◆ ':''}${esc(a.name)}</strong><small>${clock(forecast,a.start)}–${clock(forecast,a.start+a.duration)}</small></div>`;}).join('')}</div>`;
+    let valid=true;
+    try{P.validate(original,earliest());}catch{valid=false;}
+    const row=(label,arr,isCandidate=false)=>{
+      let content='';
+      if(!arr)content='<p class="timeline-placeholder">일정 비교하기를 눌러 변경안을 확인하세요.</p>';
+      else if(!valid)content='<p class="timeline-placeholder">활동 시간과 겹치는 일정을 확인해 주세요.</p>';
+      else{
+        const used=new Set(arr.flatMap(a=>Array.from({length:a.duration},(_,i)=>a.start+i)));
+        for(let i=0;i<12;i+=2)if(!used.has(i)&&!used.has(i+1))content+=`<div class="slot-empty" style="grid-column:${i+1}/span 2">${i+2<=earliest()?'지난 시간':'비어 있음'}</div>`;
+        content+=sorted(arr).map(a=>{
+          const previous=byId.get(a.id),moved=previous&&previous.start!==a.start;
+          const detail=moved?`${clock(forecast,previous.start)}에서 옮김`:`${a.outdoor?'실외':'실내'}${a.fixed?' · 고정':''}`;
+          return `<div class="activity-block ${a.outdoor?'outdoor':''} ${a.fixed?'fixed':''} ${moved?'moved':''} ${a.duration===1?'short':''}" style="grid-column:${a.start+1}/span ${a.duration}" title="${esc(a.name)} · ${clock(forecast,a.start)}–${clock(forecast,a.start+a.duration)} · ${detail}"><strong>${esc(a.name)||'새 활동'}</strong><small>${detail}</small></div>`;
+        }).join('');
+      }
+      return `<div class="schedule-row ${isCandidate?'candidate':''}"><div class="schedule-label">${label}<small>${isCandidate?'평균 농도×시간 최소화':'입력한 일정'}</small></div><div class="schedule-track">${content}</div></div>`;
+    };
+    let arrows='';
+    if(valid&&candidate)arrows=candidate.filter(a=>byId.get(a.id)?.start!==a.start).map(a=>{
+      const before=byId.get(a.id);if(!before)return '';
+      const from=(before.start+a.duration/2)*100,to=(a.start+a.duration/2)*100;
+      return `<path d="M${from},2 C${from},24 ${to},24 ${to},44" fill="none" stroke="#00a574" stroke-width="1.4" vector-effect="non-scaling-stroke" marker-end="url(#move-arrow)"/>`;
+    }).join('');
+    $('plan-timeline').innerHTML=row('지금 일정',original)+`<div class="movement-arrows" aria-hidden="true"><svg viewBox="0 0 1200 48" preserveAspectRatio="none"><defs><marker id="move-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7" fill="none" stroke="#00a574"/></marker></defs>${arrows}</svg></div>`+row('AirSwap',candidate,true);
   }
   function downloadPlan(){
     if(!selectedResult)return;
@@ -112,12 +138,11 @@
       if(!plan.length){emptyComparison('비교할 활동이 없습니다.');return;}
       const original=plan.map(a=>({...a}));const opt=P.optimize(original,forecast,'mean',earliest()),m=P.compare(original,opt.candidate,forecast,earliest());
       const meaningful=opt.originalScore-opt.candidateScore>1e-8;
-      const header=!m.outdoorHours?'실외 활동이 없습니다.':!meaningful?'현재 일정에서 변경 이점이 없습니다.':'예상 농도·시간 지표가 더 낮은 일정입니다.';
-      const subtitle=!meaningful?'원래 일정을 유지합니다.':`${opt.changed}개 활동 변경 · 총 시작 시각 이동 ${opt.movementMinutes}분`;
       const changed=opt.candidate.filter(a=>original.find(b=>b.id===a.id).start!==a.start);
-      const delta=m.reductionPct===null?'–':`${m.reductionPct>=0?'−':'+'}${val(Math.abs(m.reductionPct))}%`;
-      const bars=`<div class="timeline-scroll"><div class="timeline"><div class="timeline-times"><span></span>${Array.from({length:6},(_,i)=>`<span style="grid-column:${2*i+2}/span 2">${clock(forecast,2*i)}</span>`).join('')}</div>${timelineRow('기존 일정',original,original)}${timelineRow('AirSwap',opt.candidate,original)}</div></div>`;
-      $('comparison-body').innerHTML=`${bars}<div class="verdict"><div><h3>${esc(header)}</h3><p>${esc(subtitle)}</p></div><div class="big-delta">${delta}</div></div><div class="metrics"><div class="metric"><span>예상 지표 · 기존</span><strong>${val(m.before,2)}</strong><small>μg·h/m³</small></div><div class="metric"><span>예상 지표 · 비교안</span><strong>${val(m.after,2)}</strong><small>μg·h/m³</small></div><div class="metric"><span>개선 경로 비율</span><strong>${pct(m.improvementProbability)}</strong><small>256개 가중 예측 경로</small></div></div><p class="caption">예상 감소량의 90% 범위: ${val(m.lower90,2)} ~ ${val(m.upper90,2)} μg·h/m³${m.lower90<0?' (증가하는 경로도 포함)':''}. 양수는 비교안의 지표가 낮다는 뜻입니다.</p>${changed.length?`<div class="changes"><h3>변경된 활동</h3>${changed.map(a=>`<div class="change-row"><span>${esc(a.name)}</span><span>${clock(forecast,original.find(b=>b.id===a.id).start)} → ${clock(forecast,a.start)}</span></div>`).join('')}</div>`:''}<div class="comparison-actions"><button type="button" class="secondary" id="download-plan">비교 결과 저장 (.json)</button>${meaningful?'<button type="button" class="secondary" id="apply-plan">비교안 적용</button>':''}</div>`;
+      const story=changed.length?changed.map(a=>`<strong>${esc(a.name)}</strong>을 ${clock(forecast,original.find(b=>b.id===a.id).start)}에서 <strong>${clock(forecast,a.start)}</strong>로 옮겨요.`).join(' '):!m.outdoorHours?'실외 활동이 없어 계산할 농도·시간 지표가 없어요.':'주어진 제약 안에서는 현재 일정을 유지하는 것이 좋아요.';
+      const conclusion=meaningful&&m.reductionPct!==null?`예상 농도·시간 지표가 <strong>${val(m.reductionPct)}% 낮아져요.</strong>`:'현재 일정과 비교안의 예상 지표가 같아요.';
+      $('comparison-body').innerHTML=`<p class="result-story">${story}</p><div class="result-score"><span class="before" aria-label="기존 지표">${val(m.before,2)}</span><span class="arrow" aria-label="에서">→</span><strong class="after" aria-label="비교안 지표">${val(m.after,2)}</strong><span class="unit">μg·h/m³</span></div><p class="result-conclusion">${conclusion}</p><dl class="result-metrics"><div><dt>개선 경로 비율</dt><dd>${pct(m.improvementProbability)}</dd></div><div><dt>예상 감소량의 90% 범위</dt><dd>${val(m.lower90,2)} ~ ${val(m.upper90,2)} <small>μg·h/m³</small></dd></div><div><dt>바뀌는 활동 / 총 시작 시각 이동</dt><dd>${opt.changed}개 / ${opt.movementMinutes}분</dd></div></dl><p class="result-caution">${forecast.scenarios.length}개 예측 경로의 가중치 기준이에요. 감소량이 양수면 비교안의 지표가 더 낮다는 뜻이에요.${m.lower90<0?' 음수인 경로에서는 오히려 높아질 수 있어요.':''}</p><div class="comparison-actions">${meaningful?'<button type="button" class="apply-button" id="apply-plan">이 일정으로 적용</button>':''}<button type="button" class="text-button download-button" id="download-plan">비교 결과 저장 (.json)</button></div>`;
+      renderTimeline(opt.candidate,original);
       selectedResult={original,candidate:opt.candidate,metrics:m,mode:opt.mode};
       $('download-plan').addEventListener('click',downloadPlan);
       $('apply-plan')?.addEventListener('click',()=>{if(isLive()&&(!fresh(payload)||opt.candidate.some(a=>a.start<earliest()))){invalidate();error($('plan-error'),'이미 경과한 일정이 있습니다. 다시 비교해 주세요.');return;}plan=opt.candidate.map(a=>({...a}));renderActivities();runComparison();});
@@ -181,7 +206,8 @@
     $('compare-plan').addEventListener('click',()=>runComparison());
     refreshLive('initial');
     setInterval(()=>{if(!document.hidden)refreshLive('poll');},300000);
-    let prevSlot=earliest();setInterval(()=>{if(isLive()){if(!fresh(payload)){expireLive();return;}const slot=earliest();if(slot!==prevSlot){prevSlot=slot;renderActivities();if(plan.some(a=>a.start<slot)||selectedResult?.candidate.some(a=>a.start<slot)){invalidate();error($('plan-error'),'일부 활동 시작 시각이 지났습니다. 다시 설정하세요.');}}}},15000);
+    let prevSlot=earliest();setInterval(()=>{if(isLive()){if(!fresh(payload)){expireLive();return;}const slot=earliest();if(slot!==prevSlot){prevSlot=slot;drawForecast();renderActivities();if(plan.some(a=>a.start<slot)||selectedResult?.candidate.some(a=>a.start<slot)){invalidate();error($('plan-error'),'일부 활동 시작 시각이 지났습니다. 다시 설정하세요.');}}}},15000);
   }catch(e){error($('load-error'),e.message||'예측 자료를 불러오지 못했습니다.');$('forecast-content').hidden=true;$('workspace').hidden=true;}
 })();
+
 
