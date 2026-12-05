@@ -1,0 +1,124 @@
+name: AirSwap hourly forecast
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: airswap-public-forecast
+  cancel-in-progress: false
+jobs:
+  forecast:
+    if: ${{ github.event.repository.private == false && vars.AIRSWAP_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check configuration
+        env:
+          RUNNER_TOKEN: ${{ secrets.AIRSWAP_RUNNER_TOKEN }}
+          PUBLISH_TOKEN: ${{ secrets.RSRF_PUBLISH_TOKEN }}
+          AIR_KEY: ${{ secrets.AIRKOREA_SERVICE_KEY }}
+          KMA_KEY: ${{ secrets.KMA_API_KEY }}
+        run: |
+          set -euo pipefail
+          for name in RUNNER_TOKEN PUBLISH_TOKEN AIR_KEY KMA_KEY; do
+            if test -z "${!name}"; then echo "::error::Missing configuration: $name"; exit 1; fi
+          done
+      - name: Checkout private runner
+        uses: actions/checkout@v4
+        with:
+          repository: RSRF-INHA/AirSwap-Runner
+          ref: main
+          token: ${{ secrets.AIRSWAP_RUNNER_TOKEN }}
+          path: runner-code
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: runner-code/requirements.txt
+      - name: Install dependencies and verify
+        working-directory: runner-code
+        run: |
+          set -euo pipefail
+          if ! python -m pip install -r requirements.txt > "$RUNNER_TEMP/install.log" 2>&1; then
+            echo '::error::Private Runner dependency installation failed. Verify requirements locally.'; exit 1
+          fi
+          if ! python -m unittest discover -s tests -v > "$RUNNER_TEMP/tests.log" 2>&1; then
+            echo '::error::Private Runner tests failed. Run the tests locally for details.'; exit 1
+          fi
+          echo 'Private Runner tests passed.'
+      - name: Checkout private evaluation ledger
+        uses: actions/checkout@v4
+        with:
+          repository: RSRF-INHA/AirSwap-Runner
+          ref: evaluation-log
+          token: ${{ secrets.AIRSWAP_RUNNER_TOKEN }}
+          path: private-ledger
+          fetch-depth: 1
+      - name: Collect observations and infer
+        id: collect
+        continue-on-error: true
+        working-directory: runner-code
+        env:
+          AIRKOREA_SERVICE_KEY: ${{ secrets.AIRKOREA_SERVICE_KEY }}
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        run: |
+          set +e
+          python live_forecast.py --bundle model/AirSwap_RSRF_B3_Private.joblib --output "$RUNNER_TEMP/live.json" --monitor-observations "$RUNNER_TEMP/observations.json" > "$RUNNER_TEMP/inference.log" 2>&1
+          result=$?
+          set -e
+          grep -E '^(API retry: |Origin [0-9])' "$RUNNER_TEMP/inference.log" || true
+          if test "$result" -ne 0; then echo '::warning::Observation collection or inference failed; retaining the existing public forecast.'; fi
+          exit "$result"
+      - name: Archive and evaluate in private ledger
+        env:
+          INFERENCE_STATUS: ${{ steps.collect.outcome }}
+        run: |
+          set -euo pipefail
+          if ! python runner-code/monitor.py --root private-ledger/monitoring ingest --source "$RUNNER_TEMP/live.json" --observations "$RUNNER_TEMP/observations.json" --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --status "$INFERENCE_STATUS" > "$RUNNER_TEMP/monitor.log" 2>&1; then
+            echo '::error::Private evaluation failed; no forecast will be published.'; exit 1
+          fi
+          git -C private-ledger add -- monitoring/
+          if ! git -C private-ledger diff --cached --quiet; then
+            git -C private-ledger -c user.name='AirSwap Monitor' -c user.email='airswap-monitor@users.noreply.github.com' commit -m "Archive public-runner evaluation ($GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT)" > /dev/null
+            git -C private-ledger push origin HEAD:evaluation-log
+          fi
+      - name: Checkout public site
+        if: ${{ steps.collect.outcome == 'success' }}
+        uses: actions/checkout@v4
+        with:
+          repository: RSRF-INHA/RSRF
+          ref: main
+          token: ${{ secrets.RSRF_PUBLISH_TOKEN }}
+          path: public-site
+      - name: Publish forecast and record confirmed push
+        if: ${{ steps.collect.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          test -f public-site/docs/airswap/index.html
+          if ! python runner-code/publish_snapshot.py --source "$RUNNER_TEMP/live.json" --destination public-site/docs/airswap/live.json > "$RUNNER_TEMP/publication.log" 2>&1; then
+            echo '::error::Forecast publication validation failed.'; exit 1
+          fi
+          git -C public-site add -- docs/airswap/live.json
+          if git -C public-site diff --cached --quiet; then
+            echo 'No newer observation hour; public snapshot unchanged.'; exit 0
+          fi
+          git -C public-site -c user.name='AirSwap Forecast' -c user.email='airswap-forecast@users.noreply.github.com' commit -m 'Update AirSwap hourly forecast'
+          git -C public-site push origin HEAD:main
+          public_commit=$(git -C public-site rev-parse HEAD)
+          if ! python runner-code/monitor.py --root private-ledger/monitoring published --source "$RUNNER_TEMP/live.json" --public-file public-site/docs/airswap/live.json --commit "$public_commit" > "$RUNNER_TEMP/publication-record.log" 2>&1; then
+            echo '::error::Forecast was pushed, but recording confirmed publication failed.'; exit 1
+          fi
+          git -C private-ledger add -- monitoring/
+          if ! git -C private-ledger diff --cached --quiet; then
+            git -C private-ledger -c user.name='AirSwap Monitor' -c user.email='airswap-monitor@users.noreply.github.com' commit -m "Record confirmed publication ($GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT)" > /dev/null
+            git -C private-ledger push origin HEAD:evaluation-log
+          fi
+      - name: Monitoring location
+        if: ${{ always() }}
+        run: echo 'Evaluation reports remain in the private AirSwap-Runner evaluation-log branch.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve inference failure status
+        if: ${{ steps.collect.outcome == 'failure' }}
+        run: exit 1
