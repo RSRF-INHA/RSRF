@@ -1,29 +1,29 @@
 <!DOCTYPE html>
 
-<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#ffffff" name="theme-color"/><meta content="Regional and Surge-guided Residual Forecasting for PM2.5 · RSRF research project." name="description"/><title>Code · RSRF</title><link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/><link href="assets/style.css?v=20261204-background8" rel="stylesheet"/><script defer="" src="data/project.js?v=20261204-background8"></script><script defer="" src="assets/app.js?v=20261204-background8"></script></head>
-<body class="page-code"><a class="skip" href="#main">본문으로 이동</a><header><nav aria-label="Main navigation" class="nav"><a class="wordmark" href="index.html">RSRF</a><div class="navlinks"><a href="index.html">Home</a><a href="background.html">Background</a><a href="method.html">Method</a><a href="results.html">Results</a><a href="https://github.com/RSRF-INHA/RSRF" target="_blank" rel="noopener noreferrer">Code</a></div></nav><div class="nav-rule"></div></header>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#ffffff" name="theme-color"/><meta content="Regional and Surge-guided Residual Forecasting for PM2.5 · RSRF research project." name="description"/><title>Code · RSRF</title><link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/><link href="assets/style.css?v=20261204-background8" rel="stylesheet"/><script defer="" src="data/project.js?v=20261204-background8"></script><script defer="" src="assets/app.js?v=20261204-background8"></script></head>
+<body class="page-code"><a class="skip" href="#main">Skip to main content</a><header><nav aria-label="Main navigation" class="nav"><a class="wordmark" href="index.html">RSRF</a><div class="navlinks"><a href="index.html">Home</a><a href="background.html">Background</a><a href="method.html">Method</a><a href="results.html">Results</a><a href="https://github.com/RSRF-INHA/RSRF" target="_blank" rel="noopener noreferrer">Code</a></div></nav><div class="nav-rule"></div></header>
 <main id="main"><article class="article section" id="code">
 <h1 class="page-title">Code &amp; reproducibility</h1>
 <p><a href="https://github.com/RSRF-INHA/RSRF" data-github-path="" id="github-repository">github.com/RSRF-INHA/RSRF</a></p>
 <h2>Implementation</h2>
-<p>RSRF 구현 및 평가 코드는 <a href="https://github.com/RSRF-INHA/RSRF/tree/main/rsrf"><code>rsrf/</code></a>에 있습니다.</p>
+<p>The RSRF implementation and evaluation code are available in <a href="https://github.com/RSRF-INHA/RSRF/tree/main/rsrf"><code>rsrf/</code></a>.</p>
 <table class="files"><thead><tr><th scope="col">File</th><th scope="col">Purpose</th></tr></thead><tbody>
-<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/run_seasonal.py" data-github-kind="blob" data-github-path="rsrf/run_seasonal.py"><code>run_seasonal.py</code></a></th><td>계절별·연도별 평가</td></tr>
-<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/run_factorial.py" data-github-kind="blob" data-github-path="rsrf/run_factorial.py"><code>run_factorial.py</code></a></th><td>잔차 보정과 가중치 계산</td></tr>
-<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/airswap_ml.py" data-github-kind="blob" data-github-path="rsrf/airswap_ml.py"><code>airswap_ml.py</code></a></th><td>RF 학습 및 추론</td></tr>
-<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/prepared_data.py" data-github-kind="blob" data-github-path="rsrf/prepared_data.py"><code>prepared_data.py</code></a></th><td>입력 데이터 및 정답 구성</td></tr>
-<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/spatial_features.py" data-github-kind="blob" data-github-path="rsrf/spatial_features.py"><code>spatial_features.py</code></a></th><td>공간 Feature 계산</td></tr>
-<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/config.spatial.quick.json" data-github-kind="blob" data-github-path="rsrf/config.spatial.quick.json"><code>config.spatial.quick.json</code></a></th><td>실험 설정</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/run_seasonal.py" data-github-kind="blob" data-github-path="rsrf/run_seasonal.py"><code>run_seasonal.py</code></a></th><td>Seasonal and annual evaluation</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/run_factorial.py" data-github-kind="blob" data-github-path="rsrf/run_factorial.py"><code>run_factorial.py</code></a></th><td>Residual correction and weight calculation</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/airswap_ml.py" data-github-kind="blob" data-github-path="rsrf/airswap_ml.py"><code>airswap_ml.py</code></a></th><td>RF training and inference</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/prepared_data.py" data-github-kind="blob" data-github-path="rsrf/prepared_data.py"><code>prepared_data.py</code></a></th><td>Input data and target preparation</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/spatial_features.py" data-github-kind="blob" data-github-path="rsrf/spatial_features.py"><code>spatial_features.py</code></a></th><td>Spatial feature calculation</td></tr>
+<tr><th scope="row"><a href="https://github.com/RSRF-INHA/RSRF/blob/main/rsrf/config.spatial.quick.json" data-github-kind="blob" data-github-path="rsrf/config.spatial.quick.json"><code>config.spatial.quick.json</code></a></th><td>Experiment configuration</td></tr>
 </tbody></table>
 
 <h2>Reproduce the experiment</h2>
-<p>Python 3.12와 실험에 사용한 전처리 데이터 ZIP이 필요합니다.</p>
+<p>Python 3.12 and the preprocessed data ZIP used in the experiments are required.</p>
 <pre><code>git clone https://github.com/RSRF-INHA/RSRF.git
 cd RSRF/rsrf
 python -m pip install -r requirements.txt
 python -m unittest -v test_factorial.py test_seasonal.py
 python run_seasonal.py --data path/to/incheon_prepared.zip --out seasonal_results --jobs 4</code></pre>
-<p class="small">데이터와 학습된 모델은 저장소에 포함되지 않습니다. 데이터 해시와 실행 환경은 결과 JSON에서 확인할 수 있습니다.</p>
+<p class="small">The data and trained models are not included in the repository. Data hashes and execution environment details are available in the result JSON files.</p>
 <h2>Results &amp; data</h2>
 <p class="file-links"><a href="downloads/comparison.csv">Comparison (CSV)</a> · <a href="downloads/seasonal_metrics.json">Full metrics (JSON)</a> · <a href="downloads/run.log">Run log</a></p>
 <p class="small">Data sources: <a href="https://www.airkorea.or.kr/">AirKorea</a>, <a href="https://data.kma.go.kr/">KMA</a>.</p>
