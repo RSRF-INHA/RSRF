@@ -9,7 +9,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css?v=wording1">
   <script defer src="optimizer.js?v=live1"></script>
-  <script defer src="app.js?v=wording1"></script>
+  <script defer src="app.js?v=availability2"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">내 일정으로 이동</a>
@@ -21,7 +21,7 @@
     <section class="intro" aria-labelledby="page-title">
       <h1 id="page-title">일상은 그대로,<br>순서만 바꿔요.</h1>
       <div class="intro-copy">
-        <p>앞으로 6시간의 PM2.5 예측을 보고, 실외 활동을 덜 탁한 시간으로 옮겨 봐요. 고정한 일정과 활동 길이는 건드리지 않아요.</p>
+        <p>기준 시각부터 6시간의 PM2.5 예측을 보고, 남아 있는 미래 시간대에서 실외 활동을 덜 탁한 시간으로 옮겨 봐요. 고정한 일정과 활동 길이는 건드리지 않아요.</p>
         <div class="selectors">
           <label><span class="sr-only">관측소</span><select id="station" aria-label="관측소" disabled><option>관측소</option></select></label><span>관측소,</span>
           <label><span class="sr-only">예측 기준 시각 (KST)</span><select id="date" aria-label="예측 기준 시각" disabled><option>자료 확인 중</option></select></label><span>기준</span>
@@ -42,7 +42,7 @@
       </div>
       <p class="scroll-hint">← 시간표를 좌우로 밀어 확인하세요 →</p>
       <p class="forecast-note">각 시간 예측값은 그 앞 1시간 구간에 적용한 근사예요. 구간은 시간별 5–95%라서 여섯 시간 전체를 동시에 90% 보장하지는 않아요.</p>
-      <p id="forecast-note" class="sr-only"></p>
+      <p id="forecast-note" class="forecast-note"></p>
       <div id="fallback" class="notice" hidden>급증 또는 비급증에 해당하는 예측 시나리오가 없어 균등 가중치를 사용했어요.</div>
     </section>
     <div id="workspace" class="workspace" hidden>

@@ -2,7 +2,7 @@ name: AirSwap hourly forecast
 on:
   workflow_dispatch:
   schedule:
-    - cron: '35 * * * *'
+    - cron: '17 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -72,18 +72,75 @@ jobs:
           grep -E '^(API retry: |Origin [0-9])' "$RUNNER_TEMP/inference.log" || true
           if test "$result" -ne 0; then echo '::warning::Observation collection or inference failed; retaining the existing public forecast.'; fi
           exit "$result"
+      - name: Summarize inference diagnostics
+        if: ${{ !cancelled() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure') }}
+        env:
+          INFERENCE_STATUS: ${{ steps.collect.outcome }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from collections import Counter
+          from datetime import datetime, timezone
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          path = root / 'inference.log'
+          if path.exists():
+              with path.open(encoding='utf-8', errors='replace') as stream:
+                  log = stream.read(2000000)
+          else:
+              log = ''
+          allowed = {'awsh.php', 'kma_sfctm2.php', 'getMsrstnAcctoRltmMesureDnsty'}
+          counts = Counter()
+          reasons = Counter()
+          for endpoint, reason in re.findall(r'^API retry: ([A-Za-z0-9_.-]+); (network failure|HTTP [0-9]{3});', log, re.M):
+              counts[endpoint if endpoint in allowed else 'other'] += 1
+              reasons[reason] += 1
+          patterns = {
+              'request_budget_exhausted': r'per-run request limit reached',
+              'provider_cooldown': r'provider cooldown|server cooldown exceeds retry budget',
+              'network_attempts_exhausted': r'network failure after [0-9]+ attempts',
+              'authentication_rejected': r'HTTP (?:401|403)\b',
+              'provider_rate_limited': r'HTTP 429\b',
+              'schema_or_response_check': r'schema|oversized response|unknown response encoding',
+          }
+          known = {'LiveError', 'ValueError', 'KeyError', 'TypeError', 'FileNotFoundError', 'ModuleNotFoundError', 'RuntimeError', 'MemoryError'}
+          exceptions = re.findall(r'^([A-Za-z_][A-Za-z0-9_]*): ', log, re.M)
+          last = exceptions[-1] if exceptions else None
+          report = {
+              'schema_version': 1,
+              'recorded_at': datetime.now(timezone.utc).isoformat(),
+              'run_id': os.environ['GITHUB_RUN_ID'],
+              'attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+              'inference_status': os.environ['INFERENCE_STATUS'],
+              'retry_counts': dict(counts),
+              'retry_reasons': dict(reasons),
+              'observed_signals': [name for name, pattern in patterns.items() if re.search(pattern, log, re.I)],
+              'exception_class': last if last in known else None,
+              'log_present': path.exists(),
+              'scan_limit_characters': 2000000,
+          }
+          (root / 'inference-diagnostic.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+          print('Inference diagnostics: ' + json.dumps(report))
+          PY
       - name: Archive and evaluate in private ledger
         env:
           INFERENCE_STATUS: ${{ steps.collect.outcome }}
         run: |
           set -euo pipefail
-          if ! python runner-code/monitor.py --root private-ledger/monitoring ingest --source "$RUNNER_TEMP/live.json" --observations "$RUNNER_TEMP/observations.json" --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --status "$INFERENCE_STATUS" > "$RUNNER_TEMP/monitor.log" 2>&1; then
-            echo '::error::Private evaluation failed; no forecast will be published.'; exit 1
+          monitor_status=0
+          python runner-code/monitor.py --root private-ledger/monitoring ingest --source "$RUNNER_TEMP/live.json" --observations "$RUNNER_TEMP/observations.json" --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --status "$INFERENCE_STATUS" > "$RUNNER_TEMP/monitor.log" 2>&1 || monitor_status=$?
+          if test -f "$RUNNER_TEMP/inference-diagnostic.json"; then
+            mkdir -p private-ledger/diagnostics/inference
+            cp "$RUNNER_TEMP/inference-diagnostic.json" "private-ledger/diagnostics/inference/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json"
+            git -C private-ledger add -- diagnostics/inference/
           fi
           git -C private-ledger add -- monitoring/
           if ! git -C private-ledger diff --cached --quiet; then
             git -C private-ledger -c user.name='AirSwap Monitor' -c user.email='airswap-monitor@users.noreply.github.com' commit -m "Archive public-runner evaluation ($GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT)" > /dev/null
             git -C private-ledger push origin HEAD:evaluation-log
+          fi
+          if test "$monitor_status" -ne 0; then
+            echo '::error::Private evaluation failed; diagnostic metadata was archived, and no forecast will be published.'; exit 1
           fi
       - name: Checkout public site
         if: ${{ steps.collect.outcome == 'success' }}
