@@ -106,8 +106,44 @@ jobs:
           known = {'LiveError', 'ValueError', 'KeyError', 'TypeError', 'FileNotFoundError', 'ModuleNotFoundError', 'RuntimeError', 'MemoryError'}
           exceptions = re.findall(r'^([A-Za-z_][A-Za-z0-9_]*): ', log, re.M)
           last = exceptions[-1] if exceptions else None
+          station_ids = {'823611','823613','823631','823652','823705','823706','823802','831493'}
+          feature_names = {'CO', 'wind_dir_cos', 'stn_823802', 'pm_lag3', 'pm_chg3', 'hour_cos', 'rain_missing', 'weekday', 'hour_sin', 'PM10_missing', 'wind_dir_sin', 'pm_lag1', 'PM25_filled', 'stn_823611', 'humidity_pct_missing', 'NO2', 'month_sin', 'stn_823613', 'month_cos', 'pm_mean3', 'PM25', 'PM25_missing', 'stn_823631', 'stn_823706', 'stn_823652', 'rain_mm', 'stn_823705', 'pm_mean6', 'pm_chg6', 'temp_c', 'O3', 'humidity_pct', 'PM10', 'temp_c_missing', 'pm_chg1', 'stn_831493', 'sea_pressure_asos112', 'wind_speed_ms', 'pm_lag6'}
+          station_checks = []
+          for line in log.splitlines():
+              if not line.startswith('Station check: ') or len(station_checks) >= 24:
+                  continue
+              try:
+                  item = json.loads(line[len('Station check: '):])
+                  if item['station_id'] not in station_ids:
+                      continue
+                  origin = datetime.fromisoformat(item['origin'])
+                  if origin.tzinfo is None or origin.minute or origin.second or origin.microsecond:
+                      continue
+                  missing = item['missing_features']
+                  hours = item['observed_pm25_hours']
+                  count = item['regional_count']
+                  if not isinstance(missing,list) or len(missing)>39 or any(not isinstance(x,str) or x not in feature_names for x in missing):
+                      continue
+                  if type(hours) is not int or not 0<=hours<=7 or (count is not None and (type(count) is not int or not 0<=count<=7)):
+                      continue
+                  flags = ('eligible','origin_row_present','current_pm25_observed','regional_trend_available','weather_record_present')
+                  if any(type(item[k]) is not bool for k in flags):
+                      continue
+                  raw_times=item['missing_pm25_times']
+                  if not isinstance(raw_times,list) or len(raw_times)>7:
+                      continue
+                  times=[datetime.fromisoformat(value) for value in raw_times]
+                  if any(t.tzinfo is None or t.minute or t.second or t.microsecond or not 0<=(origin-t).total_seconds()<=6*3600 for t in times):
+                      continue
+                  clean = dict(origin=origin.isoformat(),station_id=item['station_id'],missing_features=missing,
+                               observed_pm25_hours=hours,regional_count=count,missing_pm25_times=[t.isoformat() for t in times],
+                               **{key:item[key] for key in flags})
+                  station_checks.append(clean)
+              except (KeyError,TypeError,ValueError,OverflowError):
+                  continue
           report = {
               'schema_version': 1,
+              'station_checks': station_checks,
               'recorded_at': datetime.now(timezone.utc).isoformat(),
               'run_id': os.environ['GITHUB_RUN_ID'],
               'attempt': os.environ['GITHUB_RUN_ATTEMPT'],
@@ -120,6 +156,10 @@ jobs:
               'scan_limit_characters': 2000000,
           }
           (root / 'inference-diagnostic.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+          for item in station_checks:
+              print('Station check: ' + json.dumps(item))
+          if not station_checks:
+              print('No station checks captured: inference did not reach station eligibility, or Runner diagnostics are not installed.')
           print('Inference diagnostics: ' + json.dumps(report))
           PY
       - name: Archive and evaluate in private ledger
