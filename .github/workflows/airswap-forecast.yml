@@ -150,20 +150,32 @@ jobs:
           ref: main
           token: ${{ secrets.RSRF_PUBLISH_TOKEN }}
           path: public-site
+      - name: Verify station archive
+        if: ${{ steps.collect.outcome == 'success' }}
+        run: python -m unittest discover -s public-site/tests -p test_station_archive.py -v
       - name: Publish forecast and record confirmed push
         if: ${{ steps.collect.outcome == 'success' }}
         run: |
           set -euo pipefail
           test -f public-site/docs/airswap/index.html
+          if test -f public-site/docs/airswap/live.json; then
+            python public-site/scripts/update_station_archive.py --source public-site/docs/airswap/live.json --destination public-site/docs/airswap/stations.json
+          fi
           if ! python runner-code/publish_snapshot.py --source "$RUNNER_TEMP/live.json" --destination public-site/docs/airswap/live.json > "$RUNNER_TEMP/publication.log" 2>&1; then
             echo '::error::Forecast publication validation failed.'; exit 1
           fi
-          git -C public-site add -- docs/airswap/live.json
+          python public-site/scripts/update_station_archive.py --source public-site/docs/airswap/live.json --destination public-site/docs/airswap/stations.json
+          snapshot_changed=false
+          if ! git -C public-site diff --quiet -- docs/airswap/live.json; then snapshot_changed=true; fi
+          git -C public-site add -- docs/airswap/live.json docs/airswap/stations.json
           if git -C public-site diff --cached --quiet; then
             echo 'No newer observation hour; public snapshot unchanged.'; exit 0
           fi
           git -C public-site -c user.name='AirSwap Forecast' -c user.email='airswap-forecast@users.noreply.github.com' commit -m 'Update AirSwap hourly forecast'
           git -C public-site push origin HEAD:main
+          if test "$snapshot_changed" != true; then
+            echo 'Updated station archive only; no new forecast publication recorded.'; exit 0
+          fi
           public_commit=$(git -C public-site rev-parse HEAD)
           if ! python runner-code/monitor.py --root private-ledger/monitoring published --source "$RUNNER_TEMP/live.json" --public-file public-site/docs/airswap/live.json --commit "$public_commit" > "$RUNNER_TEMP/publication-record.log" 2>&1; then
             echo '::error::Forecast was pushed, but recording confirmed publication failed.'; exit 1
